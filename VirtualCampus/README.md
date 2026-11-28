@@ -49,9 +49,9 @@ then the same cmake commands.
 | **F1** | Help window |
 | **F11** | Fullscreen |
 | **F12** | Save `screenshot_N.png` |
-| **Esc** | Stop the tour, then release the mouse, then quit |
-| Orbit | Right-drag rotate, scroll zoom, WASD pan |
-| Walk | Click to capture the mouse, mouse look, WASD, Shift run, Tab free mouse |
+| **Esc** | Stop the tour, then release the mouse, then quit (press twice within 1.5 s) |
+| Orbit | Right-drag rotate, scroll zoom, WASD or arrow keys pan |
+| Walk | Click to capture the mouse, mouse look, WASD or arrow keys, Shift run, Tab free mouse (needed to click the minimap) |
 | Left-click | Select a building |
 
 ## VR modes

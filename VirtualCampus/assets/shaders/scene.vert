@@ -5,6 +5,7 @@ layout(location = 1) in vec3 aNormal;
 layout(location = 2) in vec2 aUV;
 layout(location = 3) in vec4 aColor;     // rgb + building id
 layout(location = 4) in vec4 aInstance;  // trees: x, z, scale, rotation
+layout(location = 5) in float aMat;      // material code (see scene.frag)
 
 uniform mat4 uModel;
 uniform mat4 uView;
@@ -26,6 +27,7 @@ out vec3 vColor;
 out vec3 vGouraud;            // light reaching this vertex (diffuse + ambient), interpolated
 out float vSpecG;
 flat out float vId;
+flat out float vMat;
 
 mat4 instanceMatrix(vec4 inst) {
     float c = cos(inst.w), s = sin(inst.w), k = inst.z;
@@ -44,6 +46,7 @@ void main() {
     vUV = aUV * uUVScale;
     vColor = aColor.rgb;
     vId = aColor.a;
+    vMat = aMat;
 
     // Gouraud: compute the light at the vertex, let the rasteriser interpolate it
     vec3 L = normalize(uLightDir);

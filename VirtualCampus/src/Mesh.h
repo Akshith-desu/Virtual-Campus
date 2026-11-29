@@ -1,8 +1,10 @@
 // Mesh.h - VAO/VBO wrapper, a vertex builder, and primitive shape generators.
-// Vertex layout (12 floats):
+// Vertex layout (13 floats):
 //   location 0: position (3)   location 1: normal (3)   location 2: uv (2)
 //   location 3: colour rgb + id (4)   - id = building index + 1 (0 = not a building),
 //                                       used to highlight the building under the cursor
+//   location 5: material (1)          - buildings: wall material + 4 * roof type, areas: area kind
+//   (location 4 is the per-instance attribute of the trees)
 #pragma once
 #include <glad/glad.h>
 #include <glm/glm.hpp>
@@ -14,6 +16,7 @@ struct Vertex {
     glm::vec3 pos, normal;
     glm::vec2 uv;
     glm::vec4 color;   // rgb + id
+    float mat = 0;     // material / surface kind (see the shaders)
 };
 
 struct Mesh {
@@ -30,7 +33,8 @@ struct Mesh {
         glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, normal));
         glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, uv));
         glVertexAttribPointer(3, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, color));
-        for (int i = 0; i < 4; ++i) glEnableVertexAttribArray(i);
+        glVertexAttribPointer(5, 1, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, mat));
+        for (int i : {0, 1, 2, 3, 5}) glEnableVertexAttribArray(i);
         glBindVertexArray(0);
     }
 

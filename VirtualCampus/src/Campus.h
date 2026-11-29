@@ -25,6 +25,8 @@ struct BuildingInfo {
     std::vector<Poly> holes;
     glm::vec2 bmin{1e9f}, bmax{-1e9f};   // bounding box (x, z)
     float area = 0;                       // footprint m^2
+    int material = 0;                     // facade: tex::PLASTER / BRICK / STONE / CURTAIN
+    int roofType = 0;                     // 0 = flat concrete (RCC) roof, 1 = corrugated metal sheet
 };
 
 struct RoadInfo {
@@ -401,6 +403,32 @@ private:
         return c * jitter;
     }
 
+    // Facade material: newer glass-fronted RV University blocks, brick for the library, stone cladding
+    // for the administration block, and a stable mix of plaster / brick / stone for the rest.
+    // (Outside the campus, and in the venue-map style, everything stays plain plaster.)
+    static unsigned nameHash(const std::string& s) {            // FNV-1a: same result on every compiler
+        unsigned h = 2166136261u;
+        for (unsigned char ch : s) { h ^= ch; h *= 16777619u; }
+        return h;
+    }
+    int wallMaterial(const BuildingInfo& b, size_t i) const {
+        if (style == 1 || !b.inCampus) return tex::PLASTER;
+        std::string n = b.name;
+        for (char& ch : n) ch = (char)std::tolower((unsigned char)ch);
+        auto has = [&](const char* k) { return n.find(k) != std::string::npos; };
+        if (b.type == "roof" || b.type == "garage" || b.type == "industrial" || b.type == "construction") return tex::PLASTER;
+        if (has("hostel") || has("quarters")) return tex::PLASTER;
+        if (n.rfind("rvu", 0) == 0 || has("innovation") || has("cognitive") || has("computing hub")) return tex::CURTAIN;
+        if (has("library")) return tex::BRICK;
+        if (has("admin")) return tex::STONE;
+        unsigned h = (n.empty() ? unsigned(i) * 2654435761u : nameHash(n)) % 10;   // same name -> same look
+        return h < 3 ? tex::BRICK : (h < 5 ? tex::STONE : tex::PLASTER);
+    }
+    // Sheds, garages and workshops get metal sheet roofs instead of a concrete slab with a parapet.
+    static int roofKind(const BuildingInfo& b) {
+        return (b.type == "roof" || b.type == "garage" || b.type == "industrial") ? 1 : 0;
+    }
+
     // Cut every vehicle road that crosses the campus wall into: outside part | gate (about 16 m) | inside part.
     // So "close the gate" closes only the gate, and the gate's inward direction is unambiguous.
     void splitAtGates() {
@@ -502,12 +530,15 @@ private:
         glm::vec2 s(-d.y * thick * 0.5f, d.x * thick * 0.5f);
         glm::vec2 c[4] = {a - s, b - s, b + s, a + s};
         glm::vec2 mid = (a + b) * 0.5f;
+        auto u = [&](glm::vec2 p) { return glm::dot(p - a, d) / 4.0f; };   // texture u: metres along the wall / 4
         for (int k = 0; k < 4; ++k) {
             glm::vec2 p = c[k], q = c[(k + 1) % 4], e = q - p;
             glm::vec3 n = glm::normalize(glm::vec3(e.y, 0, -e.x));
             if (glm::dot(glm::vec2(n.x, n.z), (p + q) * 0.5f - mid) < 0) n = -n;
-            mb.quad({{p.x, 0, p.y}, n, {0, 500}, col}, {{q.x, 0, q.y}, n, {0, 500}, col},
-                    {{q.x, h, q.y}, n, {0, 500}, col}, {{p.x, h, p.y}, n, {0, 500}, col});
+            float up = u(p), uq = u(q);
+            if (std::abs(up - uq) < 0.05f) uq = up + glm::length(e) / 4.0f;   // the short end faces
+            mb.quad({{p.x, 0, p.y}, n, {up, 500}, col}, {{q.x, 0, q.y}, n, {uq, 500}, col},
+                    {{q.x, h, q.y}, n, {uq, 500}, col}, {{p.x, h, p.y}, n, {up, 500}, col});
         }
         glm::vec3 up(0, 1, 0);
         glm::vec4 cap(glm::vec3(col) * 0.85f, 0);
@@ -539,8 +570,10 @@ private:
             glm::vec2 a = q[k], b = q[(k + 1) % 4], d = b - a;
             glm::vec3 n = glm::normalize(glm::vec3(d.y, 0, -d.x));
             if (glm::dot(glm::vec2(n.x, n.z), a - c) < 0) n = -n;
-            mb.quad({{a.x, y0, a.y}, n, {0, vMark}, col}, {{b.x, y0, b.y}, n, {1, vMark}, col},
-                    {{b.x, y1, b.y}, n, {1, vMark}, col}, {{a.x, y1, a.y}, n, {0, vMark}, col});
+            // plain wall faces: u = metres along the face / 4, like the walls (glossy marks keep u = 1)
+            float u1 = vMark > 899.0f ? 1.0f : glm::length(d) / 4.0f;
+            mb.quad({{a.x, y0, a.y}, n, {0, vMark}, col}, {{b.x, y0, b.y}, n, {u1, vMark}, col},
+                    {{b.x, y1, b.y}, n, {u1, vMark}, col}, {{a.x, y1, a.y}, n, {0, vMark}, col});
         }
         glm::vec3 up(0, 1, 0);
         mb.quad({{q[0].x, y1, q[0].y}, up, {q[0].x * 0.1f, q[0].y * 0.1f}, col}, {{q[1].x, y1, q[1].y}, up, {q[1].x * 0.1f, q[1].y * 0.1f}, col},
@@ -665,10 +698,15 @@ private:
             if (signedArea(b.outer) < 0) std::reverse(b.outer.begin(), b.outer.end());
             for (Poly& h : b.holes) if (signedArea(h) > 0) std::reverse(h.begin(), h.end());
 
+            b.material = wallMaterial(b, i);
+            b.roofType = roofKind(b);
+            const size_t first = mb.v.size();                         // this building's vertices start here
             glm::vec3 col = buildingColor(b, i);
+            // brick, stone and glass bring their own colours: only a slight per-building variation
+            if (b.material != tex::PLASTER) col = glm::vec3(0.96f + 0.08f * float((i * 2654435761u) % 1000) / 1000.0f);
             glm::vec4 c(col, float(i + 1));
             float H = b.height;
-            float P = (b.type == "roof" || b.type == "garage") ? 0.0f : 0.9f;    // roof parapet height
+            float P = b.roofType == 1 ? 0.0f : 0.9f;                      // roof parapet height (sheds: none)
 
             // ---- walls: one quad per footprint edge (extrusion), plus the parapet above the roof line
             auto walls = [&](const Poly& ring) {
@@ -700,13 +738,32 @@ private:
             // natural look: weathered grey concrete (RCC roofs), not the wall colour
             glm::vec3 concrete(0.60f, 0.59f, 0.56f);
             glm::vec4 roofC(style == 1 ? col : glm::mix(col * 0.8f, concrete, 0.75f), float(i + 1));
+            // metal sheets: painted blue-grey, green, plain galvanised or red oxide; u/v run along / across
+            // the building (measured from its centre) so the corrugations follow the long side
+            glm::vec2 ax(1, 0), mid = (b.bmin + b.bmax) * 0.5f;
+            if (b.roofType == 1) {
+                const glm::vec3 sheet[4] = {{0.46f, 0.55f, 0.64f}, {0.42f, 0.55f, 0.46f}, {0.72f, 0.73f, 0.74f}, {0.58f, 0.32f, 0.26f}};
+                if (style == 0) roofC = glm::vec4(sheet[(i * 7u + 3u) % 4], float(i + 1));
+                float longest = 0;
+                for (size_t k = 0; k < b.outer.size(); ++k) {
+                    glm::vec2 d = b.outer[(k + 1) % b.outer.size()] - b.outer[k];
+                    if (glm::length(d) > longest) { longest = glm::length(d); ax = d / longest; }
+                }
+            }
+            glm::vec2 az(-ax.y, ax.x);
             std::vector<glm::vec2> t = triangulate(b.outer, b.holes);
             for (size_t k = 0; k + 2 < t.size(); k += 3) {
                 Vertex v[3];
-                for (int m = 0; m < 3; ++m) v[m] = {{t[k + m].x, H, t[k + m].y}, {0, 1, 0}, t[k + m] * 0.1f, roofC};
+                for (int m = 0; m < 3; ++m) {
+                    glm::vec2 q = t[k + m];
+                    glm::vec2 uv = b.roofType == 1 ? glm::vec2(glm::dot(q - mid, ax), glm::dot(q - mid, az)) : q * 0.1f;
+                    v[m] = {{q.x, H, q.y}, {0, 1, 0}, uv, roofC};
+                }
                 mb.tri(v[0], v[1], v[2]);
             }
             if (b.inCampus && P > 0 && style == 0) rooftop(mb, b, i, col);
+            // material code read by the shader: wall material + 4 * roof type
+            for (size_t k = first; k < mb.v.size(); ++k) mb.v[k].mat = float(b.material + 4 * b.roofType);
         }
 
         // ---- compound wall (2.2 m) along the boundary, open where roads cross it, pillars at each gate
@@ -804,10 +861,12 @@ private:
             if (a.type == "water")   col = {0.22f, 0.42f, 0.62f, 0};
             if (a.type == "parking") col = {0.50f, 0.50f, 0.50f, 0};
             float y = a.type == "parking" ? 0.025f : 0.02f;
+            // surface kind for the shader: 0 lawn, 1 sports pitch, 2 scrub, 3 water, 4 parking
+            float kind = a.type == "pitch" ? 1.0f : a.type == "scrub" ? 2.0f : a.type == "water" ? 3.0f : a.type == "parking" ? 4.0f : 0.0f;
             std::vector<glm::vec2> t = triangulate(a.outer, {});
             for (size_t k = 0; k + 2 < t.size(); k += 3) {
                 Vertex v[3];
-                for (int m = 0; m < 3; ++m) v[m] = {{t[k + m].x, y, t[k + m].y}, {0, 1, 0}, t[k + m] * 0.1f, col};
+                for (int m = 0; m < 3; ++m) v[m] = {{t[k + m].x, y, t[k + m].y}, {0, 1, 0}, t[k + m] * 0.1f, col, kind};
                 mb.tri(v[0], v[1], v[2]);
             }
         }

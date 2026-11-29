@@ -20,6 +20,7 @@
 // Command line (for testing / screenshots):
 //   --campus file.json  --mode walk|orbit  --time H  --cam yaw,pitch,dist  --target x,z  --stereo 0-2
 //   --tour S  --style 0|1  --surroundings 0-2  --minimap  --nominimap  --phonevr  --size W H
+//   --relief 0|1  --depthview 0-2  --shadowmap  --walkpos x,z,yaw,pitch
 //   --screenshot out.png  --ui (screenshot with the panel)
 
 #include <glad/glad.h>
@@ -71,6 +72,9 @@ static float fogDensity = 0.0006f;
 // graphics options (all switchable in the panel - handy for showing each technique in the viva)
 static bool useTextures = true, useShadows = true, softShadows = true, showTrees = true, showClouds = true;
 static int  shadingMode = 2;                    // 0 = flat, 1 = Gouraud, 2 = Phong
+static bool facadeRelief = true;                // parallax occlusion mapping on the walls (depth)
+static int  depthView = 0;                      // 0 normal, 1 z-buffer (linearised), 2 z-buffer (raw)
+static bool showShadowMap = false;              // shadow-map preview in the bottom-left corner
 static int  surroundings = 1;                   // buildings outside the campus: 0 show, 1 faded, 2 hidden
 static bool showLabels = true;                  // name pins over the departments, like the venue map
 static int  colourStyle = 0;                    // 0 natural, 1 venue map
@@ -355,6 +359,7 @@ int main(int argc, char** argv) {
     bool camOverride = false; float cy = 0, cp = 0, cd = 0;
     float tourSeconds = -1;
     bool targetOverride = false; float tx = 0, tz = 0;
+    bool walkOverride = false; float wx = 0, wz = 0, wyaw = 0, wpitch = 0;
     for (int i = 1; i < argc; ++i) {
         auto is = [&](const char* s) { return !std::strcmp(argv[i], s); };
         bool more = i + 1 < argc;
@@ -369,8 +374,12 @@ int main(int argc, char** argv) {
         else if (is("--style") && more) colourStyle = std::stoi(argv[++i]);
         else if (is("--surroundings") && more) surroundings = std::stoi(argv[++i]);
         else if (is("--minimap")) showMinimap = true;
+        else if (is("--relief") && more) facadeRelief = std::atoi(argv[++i]) != 0;
+        else if (is("--depthview") && more) depthView = glm::clamp(std::atoi(argv[++i]), 0, 2);
+        else if (is("--shadowmap")) showShadowMap = true;
         else if (is("--nominimap")) showMinimap = false;
         else if (is("--target") && more) { float x, z; if (std::sscanf(argv[++i], "%f,%f", &x, &z) == 2) { targetOverride = true; tx = x; tz = z; } }
+        else if (is("--walkpos") && more) walkOverride = std::sscanf(argv[++i], "%f,%f,%f,%f", &wx, &wz, &wyaw, &wpitch) == 4;
         else if (is("--cam") && more) camOverride = std::sscanf(argv[++i], "%f,%f,%f", &cy, &cp, &cd) == 3;
         else if (is("--mode") && more) {
             const char* m = argv[++i];
@@ -422,6 +431,7 @@ int main(int argc, char** argv) {
     Shader shader(assets + "shaders/scene.vert", assets + "shaders/scene.frag");
     Shader depthShader(assets + "shaders/depth.vert", assets + "shaders/depth.frag");
     Shader skyShader(assets + "shaders/sky.vert", assets + "shaders/sky.frag");
+    Shader depthViewShader(assets + "shaders/sky.vert", assets + "shaders/depthview.frag");
     GLuint emptyVAO; glGenVertexArrays(1, &emptyVAO);     // the sky triangle needs no vertex data
     stereo.init(assets);
 
@@ -473,6 +483,7 @@ int main(int argc, char** argv) {
     if (camOverride) { camera.orbitYaw = cy; camera.orbitPitch = cp; camera.distance = cd; }
     if (startPhoneVRAtLaunch) startPhoneVR();
     if (targetOverride) camera.target = glm::vec3(tx, 0, tz);
+    if (walkOverride) { camera.walkPos = glm::vec3(wx, camera.eyeHeight, wz); camera.walkYaw = wyaw; camera.walkPitch = wpitch; }
 
     if (tourSeconds >= 0) {
         startTour();
@@ -483,9 +494,12 @@ int main(int argc, char** argv) {
 
     // ------------------------------------------------------------ draws the whole scene once
     // (called once per frame normally, twice in stereo, and again for the minimap)
+    // withSky = a real camera view (not the minimap): sky, fog, facade relief, depth view, route
     auto drawScene = [&](const glm::mat4& view, const glm::mat4& proj, const glm::vec3& eye,
                          const Lighting& L, const glm::mat4& lightSpace, float now, bool withSky) {
-        if (withSky) {
+        bool depthOnly = withSky && depthView > 0;        // z-buffer view: no sky, white = far
+        if (depthOnly) { glClearColor(1, 1, 1, 1); glClear(GL_COLOR_BUFFER_BIT); }
+        if (withSky && !depthOnly) {
             glDisable(GL_DEPTH_TEST);
             glDepthMask(GL_FALSE);
             skyShader.use();
@@ -524,11 +538,22 @@ int main(int argc, char** argv) {
         shader.set("uSoftShadows", softShadows ? 1 : 0);
         shader.set("uLightSpace", lightSpace);
         shader.set("uInstanced", 0);
+        shader.set("uTime", now);
+        shader.set("uRelief", withSky && facadeRelief ? 1.0f : 0.0f);
+        shader.set("uDepthView", depthOnly ? depthView : 0);
+        shader.set("uNear", camera.nearPlane);
+        shader.set("uFar", camera.farPlane);
         shader.set("uTex", 0);
         shader.set("uShadowMap", 1);
         shader.set("uRoofTex", 2);
+        shader.set("uAsphaltTex", 3);
+        shader.set("uFacade", 4);
+        shader.set("uFacadeRelief", 5);
         glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, shadowTex);
         glActiveTexture(GL_TEXTURE2); glBindTexture(GL_TEXTURE_2D, textures.roof);
+        glActiveTexture(GL_TEXTURE3); glBindTexture(GL_TEXTURE_2D, textures.asphalt);
+        glActiveTexture(GL_TEXTURE4); glBindTexture(GL_TEXTURE_2D_ARRAY, textures.facade);
+        glActiveTexture(GL_TEXTURE5); glBindTexture(GL_TEXTURE_2D_ARRAY, textures.facadeRelief);
         glActiveTexture(GL_TEXTURE0);
 
         // ground: a big plane, scaled and moved with a model matrix
@@ -554,8 +579,7 @@ int main(int argc, char** argv) {
         shader.set("uTexScale", 1.0f / 4.0f);
         shader.set("uPattern", 2);
         campus.roadMesh.draw();
-        glBindTexture(GL_TEXTURE_2D, textures.facade);
-        shader.set("uPattern", 3);
+        shader.set("uPattern", 3);                          // walls: facade texture array on unit 4
         campus.buildingMesh.draw();
         if (surroundings < 2) {                            // buildings outside the campus wall
             shader.set("uFade", surroundings == 1 ? 0.6f : 0.0f);
@@ -754,6 +778,30 @@ int main(int argc, char** argv) {
             glViewport(0, 0, winW, winH);
         }
 
+        // ---------- shadow-map preview: the depth image rendered from the sun (bottom-left corner)
+        bool shadowPreview = showShadowMap && useShadows && stereo.mode == Stereo::OFF;
+        float prevSize = 0, prevY = 0;
+        if (shadowPreview) {
+            int ww, wh; glfwGetWindowSize(win, &ww, &wh);
+            float sc = ww > 0 ? float(winW) / float(ww) : 1.0f;
+            prevSize = glm::clamp(wh * 0.3f, 140.0f, 260.0f);
+            prevY = wh - prevSize - 12;
+            glViewport(int(12 * sc), int(12 * sc), int(prevSize * sc), int(prevSize * sc));
+            glDisable(GL_DEPTH_TEST);
+            depthViewShader.use();
+            depthViewShader.set("uDepth", 0);
+            depthViewShader.set("uLo", 0.40f);
+            depthViewShader.set("uHi", 0.56f);
+            glActiveTexture(GL_TEXTURE0);
+            glBindTexture(GL_TEXTURE_2D, shadowTex);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, GL_NONE);   // read the raw depth values
+            glBindVertexArray(emptyVAO);
+            glDrawArrays(GL_TRIANGLES, 0, 3);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);
+            glEnable(GL_DEPTH_TEST);
+            glViewport(0, 0, winW, winH);
+        }
+
         // ---------- screenshot-only run (no UI on the image)
         if (!screenshotPath.empty() && !uiShot) {
             glFinish();
@@ -824,8 +872,20 @@ int main(int argc, char** argv) {
                 ImGui::Checkbox("Textures", &useTextures); ImGui::SameLine();
                 ImGui::Checkbox("Trees", &showTrees); ImGui::SameLine();
                 ImGui::Checkbox("Clouds", &showClouds);
+                ImGui::BeginDisabled(!useTextures);
+                ImGui::Checkbox("Facade relief (parallax occlusion mapping)", &facadeRelief);
+                ImGui::EndDisabled();
                 ImGui::Checkbox("Shadows", &useShadows); ImGui::SameLine();
                 ImGui::Checkbox("Soft shadows (PCF)", &softShadows);
+                ImGui::BeginDisabled(!useShadows);
+                ImGui::SameLine(); ImGui::Checkbox("Show map", &showShadowMap);
+                ImGui::EndDisabled();
+                ImGui::Text("Depth view:"); ImGui::SameLine();
+                ImGui::RadioButton("Off##dv", &depthView, 0); ImGui::SameLine();
+                ImGui::RadioButton("Z-buffer", &depthView, 1); ImGui::SameLine();
+                ImGui::RadioButton("Raw z", &depthView, 2);
+                if (depthView == 1) ImGui::TextDisabled("Distance from the camera, log scale (black near, white far)");
+                if (depthView == 2) ImGui::TextDisabled("Stored z = non-linear: almost all of the scene is near 1");
                 ImGui::Text("Shading:"); ImGui::SameLine();
                 ImGui::RadioButton("Flat", &shadingMode, 0); ImGui::SameLine();
                 ImGui::RadioButton("Gouraud", &shadingMode, 1); ImGui::SameLine();
@@ -1011,6 +1071,10 @@ int main(int argc, char** argv) {
                 }
                 fg->AddText(ImVec2(mapX + 6, mapY + 4), IM_COL32(255, 255, 255, 220), "N");
             }
+        }
+        if (shadowPreview) {
+            fg->AddRect(ImVec2(11, prevY - 1), ImVec2(13 + prevSize, prevY + prevSize + 1), IM_COL32(255, 255, 255, 200), 3, 0, 2);
+            fg->AddText(ImVec2(18, prevY + 4), IM_COL32(255, 220, 120, 255), "Shadow map (depth from the sun)");
         }
         if (camera.mode == Camera::TOUR && tourCaptionAlpha > 0.01f && !tourCaption.empty()) {
             ImVec2 ts = ImGui::CalcTextSize(tourCaption.c_str());

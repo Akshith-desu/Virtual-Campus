@@ -1,3 +1,0 @@
-C:/projects/VirtualCampus/VirtualCampus/build/_deps/stb-subbuild/CMakeFiles/stb-populate.dir
-C:/projects/VirtualCampus/VirtualCampus/build/_deps/stb-subbuild/CMakeFiles/edit_cache.dir
-C:/projects/VirtualCampus/VirtualCampus/build/_deps/stb-subbuild/CMakeFiles/rebuild_cache.dir

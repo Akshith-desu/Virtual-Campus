@@ -22,6 +22,7 @@ public:
     glm::vec3 walkPos{0.0f, 1.7f, 90.0f};
     float walkYaw = -90.0f, walkPitch = 0.0f;
     float eyeHeight = 1.7f;
+    float groundY = 0.0f;      // terrain height under walkPos (set by the app each frame); walkPos.y is above it
 
     // head tracking (phone VR): when set, the head decides where the camera looks
     bool headOverride = false;
@@ -39,7 +40,7 @@ public:
 
     glm::vec3 position() const {
         if (mode == TOUR) return tourEye;
-        if (mode == WALK) return walkPos + glm::vec3(0, headBob ? std::sin(bobPhase) * 0.05f * bobAmount : 0.0f, 0);
+        if (mode == WALK) return walkPos + glm::vec3(0, groundY + (headBob ? std::sin(bobPhase) * 0.05f * bobAmount : 0.0f), 0);
         float y = glm::radians(orbitYaw), p = glm::radians(orbitPitch);
         glm::vec3 offset(std::cos(p) * std::cos(y), std::sin(p), std::cos(p) * std::sin(y));
         return target + offset * distance;

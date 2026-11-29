@@ -20,6 +20,7 @@ struct BuildingInfo {
     std::string name, type;
     std::string shortName;                // label shown on the map pins (e.g. "ECE Department")
     float height = 8;
+    float base = 0;                       // ground height under the building (lowest corner), unscaled
     bool inCampus = true;
     Poly outer;
     std::vector<Poly> holes;
@@ -40,6 +41,26 @@ struct AreaInfo {
     Poly outer;
 };
 
+// Ground heights on a regular grid (campus.json "terrain", from tools/fetch_terrain.py).
+// at() is bilinear with clamped edges - exactly what the GPU's linear filtering gives, so the
+// CPU (walk camera, picking, pins) and the shaders agree on where the ground is.
+struct Terrain {
+    float x0 = 0, z0 = 0, cell = 1;
+    int nx = 0, nz = 0;
+    std::vector<float> h;                  // row-major, nz rows of nx
+    GLuint heightTex = 0;
+
+    float at(glm::vec2 p) const {
+        if (h.empty()) return 0.0f;
+        float fx = glm::clamp((p.x - x0) / cell, 0.0f, float(nx - 1));
+        float fz = glm::clamp((p.y - z0) / cell, 0.0f, float(nz - 1));
+        int i = std::min(int(fx), nx - 2), k = std::min(int(fz), nz - 2);
+        float tx = fx - i, tz = fz - k;
+        auto H = [&](int a, int b) { return h[size_t(b) * nx + a]; };
+        return glm::mix(glm::mix(H(i, k), H(i + 1, k), tx), glm::mix(H(i, k + 1), H(i + 1, k + 1), tx), tz);
+    }
+};
+
 class Campus {
 public:
     std::string name = "Placeholder campus";
@@ -51,6 +72,15 @@ public:
 
     Mesh buildingMesh, outsideMesh;        // campus buildings + compound wall | buildings outside the campus
     Mesh roadMesh, pathMesh, areaMesh;
+    Mesh groundMesh;                       // grid: fine over the terrain, a few big cells beyond it
+
+    // ground slope: the shaders lift everything by terrain height x terrainScale
+    // (0 = flat campus); a building is lifted as one piece by its base height (baseTex)
+    Terrain terrain;
+    float terrainScale = 1.0f;
+    GLuint baseTex = 0;                    // R32F, one texel per building: its base height
+    float groundAt(glm::vec2 p) const { return terrain.at(p) * terrainScale; }
+    float baseY(const BuildingInfo& b) const { return b.base * terrainScale; }
     Mesh treeMesh, tree2Mesh;              // rain tree + tall mast tree, each drawn many times (instancing)
     std::vector<glm::vec4> trees;          // per tree: x, z, scale, rotation (radians)
     std::vector<char> treeKind;            // 0 = round rain tree, 1 = tall mast tree
@@ -103,6 +133,13 @@ public:
             roads.push_back(ri);
         }
         for (auto& a : j["areas"]) areas.push_back({a.value("type", "green"), toPoly(a["outer"])});
+        if (j.contains("terrain")) {
+            const auto& t = j["terrain"];
+            terrain.x0 = t["x0"]; terrain.z0 = t["z0"]; terrain.cell = t["cell"];
+            terrain.nx = t["nx"]; terrain.nz = t["nz"];
+            for (auto& row : t["h"]) for (auto& v : row) terrain.h.push_back(v.get<float>());
+            if (terrain.nx < 2 || terrain.nz < 2 || terrain.h.size() != size_t(terrain.nx) * terrain.nz) terrain.h.clear();
+        }
         std::cout << "Loaded " << name << ": " << buildings.size() << " buildings, "
                   << roads.size() << " roads, " << areas.size() << " areas\n";
         return true;
@@ -128,10 +165,59 @@ public:
         computeBounds();
         splitAtGates();
         findGates();
+        buildTerrain();
         buildBuildings();
         buildRoads();
         buildAreas();
         buildTrees();
+    }
+
+    // heightmap + per-building base heights as textures for the vertex shaders, and the ground grid
+    void buildTerrain() {
+        for (BuildingInfo& b : buildings) {
+            b.base = 1e9f;
+            for (const glm::vec2& p : b.outer) b.base = std::min(b.base, terrain.at(p));   // walls reach the low side
+        }
+        auto tex = [](GLuint& id, int w, int h, const float* data, GLint filter) {
+            if (!id) glGenTextures(1, &id);
+            glBindTexture(GL_TEXTURE_2D, id);
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_R32F, w, h, 0, GL_RED, GL_FLOAT, data);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filter);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        };
+        float zero = 0;
+        if (terrain.h.empty()) tex(terrain.heightTex, 1, 1, &zero, GL_NEAREST);
+        else tex(terrain.heightTex, terrain.nx, terrain.nz, terrain.h.data(), GL_LINEAR);
+        std::vector<float> bases;
+        for (const BuildingInfo& b : buildings) bases.push_back(b.base);
+        if (bases.empty()) bases.push_back(0);
+        tex(baseTex, (int)bases.size(), 1, bases.data(), GL_NEAREST);
+        glBindTexture(GL_TEXTURE_2D, 0);
+
+        // ground grid (flat; the shader lifts it): 4 m cells over the terrain, 2 km beyond in each direction.
+        // Outside the terrain the height is clamped (constant), so the long outer cells stay exact.
+        auto axis = [](float lo, float hi, float c) {
+            std::vector<float> v{c - 2000.0f};
+            for (float s = lo; s < hi; s += 4.0f) v.push_back(s);
+            v.push_back(hi); v.push_back(c + 2000.0f);
+            return v;
+        };
+        float tx1 = terrain.x0 + terrain.cell * (terrain.nx - 1), tz1 = terrain.z0 + terrain.cell * (terrain.nz - 1);
+        if (terrain.h.empty()) { terrain.x0 = center.x - 10; tx1 = center.x + 10; terrain.z0 = center.y - 10; tz1 = center.y + 10; }
+        std::vector<float> xs = axis(terrain.x0, tx1, center.x), zs = axis(terrain.z0, tz1, center.y);
+        MeshBuilder mb;
+        glm::vec4 c(1, 1, 1, 0);
+        auto vtx = [&](float x, float z) {
+            float d = 2.0f;                                   // normal from the height gradient (lighting on slopes)
+            glm::vec3 n(terrain.at({x - d, z}) - terrain.at({x + d, z}), 2 * d, terrain.at({x, z - d}) - terrain.at({x, z + d}));
+            return Vertex{{x, 0, z}, glm::normalize(n), {0, 0}, c};
+        };
+        for (size_t k = 0; k + 1 < zs.size(); ++k)
+            for (size_t i = 0; i + 1 < xs.size(); ++i)
+                mb.quad(vtx(xs[i], zs[k]), vtx(xs[i + 1], zs[k]), vtx(xs[i + 1], zs[k + 1]), vtx(xs[i], zs[k + 1]));
+        groundMesh.upload(mb.v);
     }
 
     // Do segments ab and cd cross? (orientation test; used to find where roads pass through the wall)
@@ -208,7 +294,8 @@ public:
         for (size_t i = 0; i < buildings.size(); ++i) {
             const BuildingInfo& b = buildings[i];
             if (campusOnly && !b.inCampus) continue;
-            glm::vec3 lo(b.bmin.x, 0, b.bmin.y), hi(b.bmax.x, b.height, b.bmax.y);
+            float y0 = baseY(b);
+            glm::vec3 lo(b.bmin.x, y0, b.bmin.y), hi(b.bmax.x, y0 + b.height, b.bmax.y);
             float t0 = 0, t1 = bestT;
             bool miss = false;
             for (int a = 0; a < 3 && !miss; ++a) {
@@ -221,7 +308,7 @@ public:
             if (miss) continue;
             for (float t = t0; t <= t1; t += 0.25f) {
                 glm::vec3 p = origin + dir * t;
-                if (p.y >= 0 && p.y <= b.height && insideFootprint(b, {p.x, p.z})) {
+                if (p.y >= y0 && p.y <= y0 + b.height && insideFootprint(b, {p.x, p.z})) {
                     if (t < bestT) { bestT = t; best = (int)i; }
                     break;
                 }
@@ -790,6 +877,8 @@ public:
             // round joints at every node fill the gaps at bends and junctions
             for (const glm::vec2& p : r.path) addDisc(mb, p, hw, y - 0.005f, col, 0);
         }
+        subdivide(car.v, 4.0f);                           // short triangles follow the slope
+        subdivide(foot.v, 4.0f);
         roadMesh.upload(car.v);
         pathMesh.upload(foot.v);
     }
@@ -811,6 +900,7 @@ private:
                 mb.tri(v[0], v[1], v[2]);
             }
         }
+        subdivide(mb.v, 4.0f);
         areaMesh.upload(mb.v);
     }
 };

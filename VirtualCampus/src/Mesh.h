@@ -57,6 +57,28 @@ struct MeshBuilder {
     }
 };
 
+// Split triangles until no edge is longer than maxEdge (halving the longest edge keeps the
+// winding). Flat ground pieces then bend with the terrain the vertex shader puts under them.
+inline void subdivide(std::vector<Vertex>& v, float maxEdge) {
+    auto mid = [](const Vertex& a, const Vertex& b) {
+        return Vertex{(a.pos + b.pos) * 0.5f, a.normal, (a.uv + b.uv) * 0.5f, a.color};
+    };
+    std::vector<Vertex> out, todo(v.rbegin(), v.rend());   // a stack: back() is the next vertex
+    float m2 = maxEdge * maxEdge;
+    while (todo.size() >= 3) {
+        Vertex t[3];
+        for (Vertex& x : t) { x = todo.back(); todo.pop_back(); }
+        float l[3];
+        for (int e = 0; e < 3; ++e) { glm::vec3 d = t[(e + 1) % 3].pos - t[e].pos; l[e] = glm::dot(d, d); }
+        int e = l[0] >= l[1] && l[0] >= l[2] ? 0 : (l[1] >= l[2] ? 1 : 2);
+        if (l[e] <= m2) { out.insert(out.end(), t, t + 3); continue; }
+        Vertex p = t[e], q = t[(e + 1) % 3], r = t[(e + 2) % 3], m = mid(p, q);
+        // (p, m, r) and (m, q, r): same winding as (p, q, r)
+        for (const Vertex& x : {r, q, m, r, m, p}) todo.push_back(x);   // pushed reversed
+    }
+    v.swap(out);
+}
+
 // Unit cube centred on x/z, sitting on y = 0 (so scaling y = building height).
 inline Mesh makeCube() {
     struct Face { float n[3]; float c[4][3]; };

@@ -7,6 +7,7 @@ in vec2 vUV;
 in vec3 vColor;
 in vec3 vGouraud;
 in float vSpecG;
+in float vLocalY;              // height above the ground / building base
 flat in float vId;
 
 uniform vec3  uColor;          // material colour multiplier
@@ -104,7 +105,7 @@ void main() {
         base *= mix(1.0, 0.86, coping);
         if (uUseTextures == 1) base *= 0.9 + 0.2 * luma(texture(uRoofTex, vWorldPos.xz * 0.3 + vWorldPos.y * 0.2).rgb);
         // soft darkening where the wall meets the ground (cheap ambient occlusion)
-        base *= mix(0.7, 1.0, smoothstep(0.0, 1.2, vWorldPos.y));
+        base *= mix(0.7, 1.0, smoothstep(0.0, 1.2, vLocalY));
     } else if (uPattern == 3) {                           // walls: facade texture, one cell per window
         float glass;
         vec3 t;
@@ -117,8 +118,8 @@ void main() {
             t = mix(vec3(1.0), vec3(0.25, 0.32, 0.4), glass);
         }
         base = glass < 0.3 ? base * t : t;                // plaster is tinted, frames/glass are not
-        if (vWorldPos.y < 0.7) { base = vColor * vec3(0.55, 0.52, 0.5); glass = 0.0; }   // darker plinth
-        base *= mix(0.72, 1.0, smoothstep(0.0, 3.0, vWorldPos.y));                    // contact shadow
+        if (vLocalY < 0.7) { base = vColor * vec3(0.55, 0.52, 0.5); glass = 0.0; }      // darker plinth
+        base *= mix(0.72, 1.0, smoothstep(0.0, 3.0, vLocalY));                       // contact shadow
         if (glass > 0.9) { shininess = 96.0; specStrength = 0.6; }
         // at night some windows light up (pseudo-random per window)
         float r = fract(sin(dot(floor(vUV) + vId * 7.31, vec2(12.9898, 78.233))) * 43758.5453);

@@ -56,7 +56,8 @@ public:
             away = glm::length(away) < 1.0f ? glm::vec2(1, 0) : glm::normalize(away);
             float r = glm::length(b.bmax - b.bmin) * 0.5f + 35.0f;
             glm::vec2 e = c + away * r;
-            stops.push_back({b.name, glm::vec3(e.x, b.height + 28.0f, e.y), glm::vec3(c.x, b.height * 0.5f, c.y)});
+            float y0 = campus.baseY(b);                   // the ground under the building (slope)
+            stops.push_back({b.name, glm::vec3(e.x, y0 + b.height + 28.0f, e.y), glm::vec3(c.x, y0 + b.height * 0.5f, c.y)});
         }
         buildTable();
         buildPathMesh();

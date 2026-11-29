@@ -11,7 +11,7 @@ the VR headset** (head tracking, no app needed).
 
 | Area | What it does |
 |---|---|
-| Campus | 91 buildings extruded from their real OSM footprints (heights from floor counts, courtyards as real holes), roads, footpaths, lawns, about 900 trees, compound wall with gates, name pins over departments and gates |
+| Campus | Real ground slope (SRTM elevation, about 13 m fall from north-west to south-east; `tools/fetch_terrain.py`, "Ground slope" in the panel, `--slope X` to exaggerate), 91 buildings extruded from their real OSM footprints (heights from floor counts, courtyards as real holes), roads, footpaths, lawns, about 900 trees, compound wall with gates, name pins over departments and gates |
 | Buildings | Weathered concrete roofs with parapets, stair/lift headrooms with black water tanks, south-facing solar panels on big roofs, entrance porches, window sunshades, darker plinths, lit windows at night, optional photo textures |
 | Cameras | Orbit (bird's-eye), Walk (first person, collision with walls and trees, head bob), Guided tour (Catmull-Rom fly-through of 12 buildings with captions) |
 | Rendering | Blinn-Phong lighting, Flat/Gouraud/Phong switch, procedural textures with mip-mapping, shadow mapping with PCF, procedural sky (sun, moon, stars, clouds), day/night cycle, fog, 4x MSAA, gamma correction |

@@ -19,7 +19,7 @@
 //
 // Command line (for testing / screenshots):
 //   --campus file.json  --mode walk|orbit  --time H  --cam yaw,pitch,dist  --target x,z  --stereo 0-2
-//   --tour S  --style 0|1  --surroundings 0-2  --minimap  --nominimap  --phonevr  --size W H
+//   --tour S  --style 0|1  --surroundings 0-2  --minimap  --nominimap  --phonevr  --size W H  --slope X
 //   --screenshot out.png  --ui (screenshot with the panel)
 
 #include <glad/glad.h>
@@ -363,6 +363,7 @@ int main(int argc, char** argv) {
         else if (is("--phonevr")) startPhoneVRAtLaunch = true;
         else if (is("--size") && i + 2 < argc) { winW = std::atoi(argv[++i]); winH = std::atoi(argv[++i]); }
         else if (is("--time") && more) timeOfDay = std::stof(argv[++i]);
+        else if (is("--slope") && more) campus.terrainScale = std::stof(argv[++i]);   // 0 = flat, 1 = real, >1 exaggerated
         else if (is("--campus") && more) campusPath = argv[++i];
         else if (is("--stereo") && more) stereo.mode = glm::clamp(std::stoi(argv[++i]), 0, Stereo::MODE_COUNT - 1);
         else if (is("--tour") && more) tourSeconds = std::stof(argv[++i]);
@@ -449,7 +450,6 @@ int main(int argc, char** argv) {
     if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) std::fprintf(stderr, "Shadow FBO incomplete\n");
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
-    Mesh plane = makePlane();
     if (!campus.load(campusPath)) campus.loadPlaceholder();
     campus.style = colourStyle;
     campus.build();
@@ -480,6 +480,17 @@ int main(int argc, char** argv) {
         tour.update(tourSeconds, camera.tourEye, camera.tourLook, c, a);
         tourCaption = c; tourCaptionAlpha = a;
     }
+
+    // terrain textures + uniforms (both the scene and the shadow shader lift geometry onto the slope)
+    auto setTerrain = [&](const Shader& s) {
+        glActiveTexture(GL_TEXTURE3); glBindTexture(GL_TEXTURE_2D, campus.terrain.heightTex);
+        glActiveTexture(GL_TEXTURE4); glBindTexture(GL_TEXTURE_2D, campus.baseTex);
+        glActiveTexture(GL_TEXTURE0);
+        s.set("uHeightTex", 3);
+        s.set("uBaseTex", 4);
+        s.set("uTerrain", glm::vec3(campus.terrain.x0, campus.terrain.z0, campus.terrain.cell));
+        s.set("uTerrainScale", campus.terrainScale);
+    };
 
     // ------------------------------------------------------------ draws the whole scene once
     // (called once per frame normally, twice in stereo, and again for the minimap)
@@ -530,20 +541,17 @@ int main(int argc, char** argv) {
         glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, shadowTex);
         glActiveTexture(GL_TEXTURE2); glBindTexture(GL_TEXTURE_2D, textures.roof);
         glActiveTexture(GL_TEXTURE0);
+        setTerrain(shader);
 
-        // ground: a big plane, scaled and moved with a model matrix
-        glm::mat4 M = glm::translate(glm::mat4(1.0f), glm::vec3(campus.center.x, 0, campus.center.y));
-        M = glm::scale(M, glm::vec3(4000, 1, 4000));
-        shader.set("uModel", M);
+        // the campus (and the ground grid) is already in world coordinates -> identity model matrix
+        shader.set("uModel", glm::mat4(1.0f));
         shader.set("uColor", colourStyle == 1 ? glm::vec3(0.40f, 0.68f, 0.52f) : glm::vec3(1.0f));
         shader.set("uPattern", 1);
         shader.set("uUVScale", glm::vec2(1.0f));
         shader.set("uTexScale", 1.0f / 7.0f);              // grass texture repeats every 7 m
         glBindTexture(GL_TEXTURE_2D, textures.grass);
-        plane.draw();
+        campus.groundMesh.draw();                          // follows the terrain
 
-        // the campus is already in world coordinates -> identity model matrix
-        shader.set("uModel", glm::mat4(1.0f));
         shader.set("uColor", glm::vec3(1.0f));
         shader.set("uPattern", 0);
         campus.areaMesh.draw();                            // lawns (grass detail)
@@ -570,6 +578,7 @@ int main(int argc, char** argv) {
         shader.set("uInstanced", 0);
         if (showTourPath && withSky) {
             shader.set("uPattern", 6);
+            shader.set("uTerrainScale", 0.0f);             // the path is the camera's own flight line
             tour.pathMesh.draw();
         }
     };
@@ -616,6 +625,7 @@ int main(int argc, char** argv) {
             }
         }
         if (!moving) camera.bobAmount *= std::pow(0.02f, dt);      // head bob fades out when standing still
+        camera.groundY = campus.groundAt({camera.walkPos.x, camera.walkPos.z});   // walk up and down the slope
 
         // ---------- phone VR: the phone's orientation becomes the camera's (head tracking)
         camera.headOverride = false;
@@ -672,6 +682,7 @@ int main(int argc, char** argv) {
             depthShader.set("uLightSpace", lightSpace);
             depthShader.set("uModel", glm::mat4(1.0f));
             depthShader.set("uInstanced", 0);
+            setTerrain(depthShader);
             campus.buildingMesh.draw();
             if (surroundings < 2) campus.outsideMesh.draw();
             if (showTrees) { depthShader.set("uInstanced", 1); campus.drawTrees(); }
@@ -804,6 +815,15 @@ int main(int argc, char** argv) {
                 ImGui::RadioButton("Show", &surroundings, 0); ImGui::SameLine();
                 ImGui::RadioButton("Fade", &surroundings, 1); ImGui::SameLine();
                 ImGui::RadioButton("Hide", &surroundings, 2);
+                if (!campus.terrain.h.empty()) {               // real ground slope (SRTM), optionally exaggerated
+                    static bool slope = campus.terrainScale > 0;               // starts from --slope
+                    static float exaggerate = std::max(campus.terrainScale, 1.0f);
+                    bool changed = ImGui::Checkbox("Ground slope", &slope);
+                    ImGui::SameLine();
+                    ImGui::SetNextItemWidth(140);
+                    changed |= ImGui::SliderFloat("##exaggerate", &exaggerate, 1.0f, 5.0f, "x%.1f height");
+                    if (changed) { campus.terrainScale = slope ? exaggerate : 0.0f; tour.build(campus); }
+                }
                 ImGui::Checkbox("Name pins", &showLabels); ImGui::SameLine();
                 if (ImGui::Button("Map view (north up)")) { stopTour(); mapView(true); }
                 ImGui::SameLine();
@@ -966,7 +986,7 @@ int main(int argc, char** argv) {
                 glm::vec3 eye = camera.position();
                 for (int bi : labelBuildings) {
                     const BuildingInfo& b = campus.buildings[bi];
-                    glm::vec3 top((b.bmin.x + b.bmax.x) * 0.5f, b.height + 1.0f, (b.bmin.y + b.bmax.y) * 0.5f);
+                    glm::vec3 top((b.bmin.x + b.bmax.x) * 0.5f, campus.baseY(b) + b.height + 1.0f, (b.bmin.y + b.bmax.y) * 0.5f);
                     glm::vec3 head = top + glm::vec3(0, 9.0f, 0);
                     float d = glm::distance(eye, head);
                     int hit = campus.pick(eye, glm::normalize(top - eye), glm::distance(eye, top) - 1.0f, surroundings == 2);
@@ -976,8 +996,9 @@ int main(int argc, char** argv) {
                 }
                 for (const Campus::GateGroup& gg : campus.gateGroups) {     // gate pins (blue)
                     ImVec2 pa, pr;
-                    if (worldToScreen({gg.pos.x, 12.0f, gg.pos.y}, pa) && worldToScreen({gg.pos.x, 3.0f, gg.pos.y}, pr))
-                        pins.push_back({pa, pr, glm::distance(eye, glm::vec3(gg.pos.x, 12, gg.pos.y)), &gg.name, true});
+                    float gy = campus.groundAt(gg.pos);
+                    if (worldToScreen({gg.pos.x, gy + 12.0f, gg.pos.y}, pa) && worldToScreen({gg.pos.x, gy + 3.0f, gg.pos.y}, pr))
+                        pins.push_back({pa, pr, glm::distance(eye, glm::vec3(gg.pos.x, gy + 12, gg.pos.y)), &gg.name, true});
                 }
                 std::sort(pins.begin(), pins.end(), [](const Pin& x, const Pin& y) { return x.d < y.d; });
                 for (const Pin& pn : pins) {

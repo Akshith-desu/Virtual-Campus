@@ -12,9 +12,9 @@
 // Controls (also in the in-app help, F1)
 //   C  orbit <-> walk camera        T  start/stop the guided tour     V  cycle VR / stereo mode
 //   M  minimap on/off               H  hide/show the panel            F1 help
-//   F11 fullscreen                  F12 screenshot                    Esc stop tour / release mouse / quit
+//   F11 fullscreen                  F12 screenshot                    Esc stop tour / release mouse / quit (x2)
 //   Q/E snap turn in VR
-//   Orbit: right-drag rotate, scroll zoom, WASD pan.   Walk: click to look, WASD, Shift run, Tab free mouse
+//   Orbit: right-drag rotate, scroll zoom, WASD/arrows pan.   Walk: click to look, WASD/arrows, Shift run, Tab free mouse
 //   Left-click: select a building
 //
 // Command line (for testing / screenshots):
@@ -201,6 +201,7 @@ static void onCursor(GLFWwindow* w, double x, double y) {
 
 static void onMouseButton(GLFWwindow* w, int button, int action, int mods) {
     ImGui_ImplGlfw_MouseButtonCallback(w, button, action, mods);
+    if (button == GLFW_MOUSE_BUTTON_RIGHT && action == GLFW_RELEASE) rightDragging = false;   // even over the panel
     if (ImGui::GetIO().WantCaptureMouse) return;
     if (button == GLFW_MOUSE_BUTTON_RIGHT) rightDragging = (action == GLFW_PRESS);
     if (button != GLFW_MOUSE_BUTTON_LEFT || action != GLFW_PRESS) return;
@@ -262,14 +263,15 @@ static void onKey(GLFWwindow* w, int key, int sc, int action, int mods) {
     }
     ImGui_ImplGlfw_KeyCallback(w, key, sc, action, mods);
     if (action != GLFW_PRESS) return;
-    bool typing = ImGui::GetIO().WantCaptureKeyboard;
+    if (ImGui::GetIO().WantCaptureKeyboard) return;      // typing in the panel: Esc just leaves the field
     if (key == GLFW_KEY_ESCAPE) {
+        static double lastQuitEsc = -10.0;
         if (camera.mode == Camera::TOUR) stopTour();
         else if (mouseCaptured) setMouseCapture(w, false);
-        else glfwSetWindowShouldClose(w, 1);
+        else if (glfwGetTime() - lastQuitEsc < 1.5) glfwSetWindowShouldClose(w, 1);
+        else { lastQuitEsc = glfwGetTime(); flash("Press Esc again to quit"); }
         return;
     }
-    if (typing) return;
     if (key == GLFW_KEY_C) {
         if (camera.mode == Camera::TOUR) stopTour();
         else camera.mode = (camera.mode == Camera::ORBIT) ? Camera::WALK : Camera::ORBIT;
@@ -586,14 +588,19 @@ int main(int argc, char** argv) {
 
         // ---------- input: movement
         bool moving = false;
-        if (!ImGui::GetIO().WantCaptureKeyboard && camera.mode != Camera::TOUR) {
+        if (camera.mode != Camera::TOUR) {
             float fwd = 0, strafe = 0;
-            if (glfwGetKey(win, GLFW_KEY_W) == GLFW_PRESS) fwd += 1;
-            if (glfwGetKey(win, GLFW_KEY_S) == GLFW_PRESS) fwd -= 1;
-            if (glfwGetKey(win, GLFW_KEY_D) == GLFW_PRESS) strafe += 1;
-            if (glfwGetKey(win, GLFW_KEY_A) == GLFW_PRESS) strafe -= 1;
-            bool run = glfwGetKey(win, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS;
-            if (phoneHeadset && phone.walkHeld() && camera.mode == Camera::WALK) fwd += 1;   // touch & hold on the phone
+            bool run = false;
+            if (!ImGui::GetIO().WantCaptureKeyboard) {               // keys typed into the panel don't move you
+                auto down = [&](int a, int b) { return glfwGetKey(win, a) == GLFW_PRESS || glfwGetKey(win, b) == GLFW_PRESS; };
+                if (down(GLFW_KEY_W, GLFW_KEY_UP))    fwd += 1;
+                if (down(GLFW_KEY_S, GLFW_KEY_DOWN))  fwd -= 1;
+                if (down(GLFW_KEY_D, GLFW_KEY_RIGHT)) strafe += 1;
+                if (down(GLFW_KEY_A, GLFW_KEY_LEFT))  strafe -= 1;
+                run = down(GLFW_KEY_LEFT_SHIFT, GLFW_KEY_RIGHT_SHIFT);
+            }
+            // touch & hold on the phone: not blocked by the PC panel, the phone user can't see it
+            if (phoneHeadset && phone.walkHeld() && camera.mode == Camera::WALK) fwd += 1;
             if (fwd != 0 || strafe != 0) {
                 moving = true;
                 glm::vec3 before = camera.walkPos;
@@ -918,9 +925,9 @@ int main(int argc, char** argv) {
                 {"C", "Orbit <-> walk camera"}, {"T", "Start / stop the guided tour"}, {"V", "Cycle VR / stereo modes"},
                 {"Q / E", "Snap turn 30 degrees (VR, walk mode)"},
                 {"M", "Minimap (click it to jump there)"}, {"H", "Hide / show the panel"}, {"F11", "Fullscreen"},
-                {"F12", "Save a screenshot"}, {"Esc", "Stop tour / release mouse / quit"},
+                {"F12", "Save a screenshot"}, {"Esc", "Stop tour / release mouse / quit (press twice)"},
                 {"Orbit", "Right-drag rotate, scroll zoom, WASD pan"},
-                {"Walk", "Click to look around, WASD walk, Shift run, Tab free the mouse"},
+                {"Walk", "Click to look around, WASD/arrows walk, Shift run, Tab free the mouse (e.g. to click the minimap)"},
                 {"Left-click", "Select a building"}};
             if (ImGui::BeginTable("keys", 2)) {
                 for (auto& l : lines) {

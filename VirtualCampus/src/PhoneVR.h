@@ -320,7 +320,11 @@ p{max-width:640px;line-height:1.35;margin:6px 0}
 <div id="hud"></div>
 <script>
 const img=document.getElementById('v'), hud=document.getElementById('hud'), msg=document.getElementById('msg');
-let ori=null, walk=false, sensor=false, dragYaw=0, dragPitch=0, lastSend=0, busy=false, lastTap=0;
+let ori=null, sensor=false, dragYaw=0, dragPitch=0, lastSend=0, busy=false, lastTap=0;
+let touching=false, moved=false, noWalk=false, touchT=0;
+// walk while a finger is down: at once with head tracking; in drag-to-look mode only after
+// holding still for 200 ms (so a drag never lurches forward). The re-centre tap never walks.
+function walking(){ return touching&&!noWalk&&(sensor||(!moved&&performance.now()-touchT>200)); }
 if(!window.isSecureContext){
  msg.innerHTML='Chrome blocks motion sensors on plain http pages, so head tracking needs one setting (once):<br>'+
  '1. In Chrome open <b>chrome://flags/#unsafely-treat-insecure-origin-as-secure</b><br>'+
@@ -347,18 +351,21 @@ function pose(){
 function send(){
  requestAnimationFrame(send);
  const t=performance.now(); if(busy||t-lastSend<33) return;
- const [f,u]=pose(); busy=true; lastSend=t;
+ const [f,u]=pose(), w=walking(); busy=true; lastSend=t;
  const r=v=>v.map(n=>n.toFixed(4)).join(',');
- fetch('/o?f='+r(f)+'&u='+r(u)+'&w='+(walk?1:0),{cache:'no-store'}).catch(()=>{}).finally(()=>busy=false);
- hud.textContent=(sensor?'head tracking':'drag to look (no motion sensor)')+(walk?' - walking':'');}
+ fetch('/o?f='+r(f)+'&u='+r(u)+'&w='+(w?1:0),{cache:'no-store'}).catch(()=>{}).finally(()=>busy=false);
+ hud.textContent=(sensor?'head tracking':'drag to look (no motion sensor)')+(w?' - walking':'');}
 window.addEventListener('deviceorientation',e=>{if(e.alpha!==null){ori=e;sensor=true;}});
 let lx=0,ly=0;
-document.addEventListener('touchstart',e=>{const t=performance.now();
- if(t-lastTap<300) fetch('/o?recenter=1').catch(()=>{}); lastTap=t;
- walk=true; lx=e.touches[0].clientX; ly=e.touches[0].clientY;},{passive:true});
+document.addEventListener('touchstart',e=>{const t=performance.now(); touching=true;
+ if(e.touches.length!==1){ lastTap=0; return; }          // a second finger is not a double-tap
+ noWalk=t-lastTap<300; if(noWalk) fetch('/o?recenter=1').catch(()=>{});
+ lastTap=noWalk?0:t; touchT=t; moved=false; lx=e.touches[0].clientX; ly=e.touches[0].clientY;},{passive:true});
 document.addEventListener('touchmove',e=>{ if(sensor) return; const x=e.touches[0].clientX,y=e.touches[0].clientY;
- dragYaw+=(x-lx)*0.006; dragPitch=Math.max(-1.4,Math.min(1.4,dragPitch-(y-ly)*0.006)); lx=x; ly=y; walk=false;},{passive:true});
-document.addEventListener('touchend',()=>walk=false);
+ dragYaw+=(x-lx)*0.006; dragPitch=Math.max(-1.4,Math.min(1.4,dragPitch-(y-ly)*0.006)); lx=x; ly=y; moved=true;},{passive:true});
+const lift=e=>{ touching=e.touches.length>0; };           // walk until the LAST finger lifts
+document.addEventListener('touchend',lift);
+document.addEventListener('touchcancel',lift);            // system gesture etc.: never stay stuck walking
 document.getElementById('go').onclick=async()=>{
  try{ if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)
    await DeviceOrientationEvent.requestPermission(); }catch(e){}

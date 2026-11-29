@@ -282,7 +282,7 @@ void main() {
     } else if (uPattern == 6) {                           // overlays: mostly self-lit so they read at night too
         emissive = pow(base, vec3(2.2)) * 0.45;
     } else if (uPattern == 7) {                           // route: arrows moving towards the destination
-        float s = fract(vUV.x - abs(vUV.y - 0.5) * 0.8 - uTime * 0.9);
+        float s = fract(vUV.x + abs(vUV.y - 0.5) * 0.8 - uTime * 0.9);   // chevron tips point forward
         base = mix(vec3(1.0, 0.45, 0.08), vec3(1.0, 0.88, 0.35), step(0.5, s));
         emissive = pow(base, vec3(2.2)) * 0.6;
         specStrength = 0.0;

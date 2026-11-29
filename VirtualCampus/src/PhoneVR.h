@@ -7,6 +7,7 @@
 //   GET /            the phone page (full-screen image + sensor code)
 //   GET /stream      multipart/x-mixed-replace JPEG stream ("motion JPEG")
 //   GET /o?f=..&u=..&w=..   the phone's forward and up vectors in world space, w = screen held (walk)
+//   anything else           passed to `extra` (the Find-a-teacher pages, see Teachers.h), else 404
 //
 // Phone and PC must be on the same Wi-Fi. Chrome gives motion sensors only to secure pages, so on
 // plain http the page explains the one-time chrome://flags setting (or: adb reverse + localhost);
@@ -46,6 +47,7 @@
 #include <condition_variable>
 #include <cstdio>
 #include <cstring>
+#include <functional>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -124,6 +126,10 @@ public:
     }
 
     std::string error;
+
+    // More pages: (path, query, out content type, out body, out status code) -> handled?
+    // Set it before start(); it is called from the connection threads.
+    std::function<bool(const std::string&, const std::string&, std::string&, std::string&, int&)> extra;
 
 private:
     sock_t listener = VC_BADSOCK;
@@ -255,7 +261,14 @@ private:
                 if (!sendStr(c, "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\n"
                                 "Content-Length: " + std::to_string(body.size()) + "\r\nConnection: keep-alive\r\n\r\n" + body)) break;
             } else {
-                if (!sendStr(c, "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: keep-alive\r\n\r\n")) break;
+                std::string type, body;
+                int code = 200;
+                if (extra && extra(path, query, type, body, code)) {
+                    const char* reason = code == 200 ? "OK" : code == 403 ? "Forbidden" : code == 429 ? "Too Many Requests" : "Bad Request";
+                    if (!sendStr(c, "HTTP/1.1 " + std::to_string(code) + " " + reason + "\r\nContent-Type: " + type +
+                                    "\r\nCache-Control: no-store\r\nContent-Length: " + std::to_string(body.size()) +
+                                    "\r\nConnection: keep-alive\r\n\r\n" + body)) break;
+                } else if (!sendStr(c, "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: keep-alive\r\n\r\n")) break;
             }
         }
         VC_CLOSE(c);

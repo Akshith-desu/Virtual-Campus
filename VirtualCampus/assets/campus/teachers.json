@@ -1,0 +1,1905 @@
+{
+ "note": "SAMPLE DATA: fictional teachers and timetables. Replace with real data (same format). Sample PIN for every teacher: 1234.",
+ "workHours": {
+  "days": [
+   "Mon",
+   "Tue",
+   "Wed",
+   "Thu",
+   "Fri",
+   "Sat"
+  ],
+  "start": "09:00",
+  "end": "17:00",
+  "lunch": [
+   "13:15",
+   "14:00"
+  ]
+ },
+ "teachers": [
+  {
+   "id": "cse01",
+   "name": "Dr. Kavya Nair",
+   "designation": "Associate Professor",
+   "department": "Computer Science and Engineering",
+   "cabin": {
+    "building": "Computer Science Department",
+    "room": "Cabin 214, 2nd floor"
+   },
+   "pin": "1234",
+   "timetable": [
+    {
+     "day": "Mon",
+     "start": "12:15",
+     "end": "13:15",
+     "type": "class",
+     "course": "CS791 Theory",
+     "room": "Room CS-105",
+     "building": "Computer Science Department"
+    },
+    {
+     "day": "Mon",
+     "start": "14:00",
+     "end": "15:00",
+     "type": "class",
+     "course": "CS791 Theory",
+     "room": "Room CS-103",
+     "building": "Computer Science Department"
+    },
+    {
+     "day": "Mon",
+     "start": "15:00",
+     "end": "16:00",
+     "type": "class",
+     "course": "CS791 Theory",
+     "room": "Room CS-201",
+     "building": "Computer Science Department"
+    },
+    {
+     "day": "Tue",
+     "start": "10:00",
+     "end": "11:00",
+     "type": "class",
+     "course": "CS496 Systems",
+     "room": "Room CS-203",
+     "building": "Computer Science Department"
+    },
+    {
+     "day": "Tue",
+     "start": "11:15",
+     "end": "12:15",
+     "type": "class",
+     "course": "CS496 Systems",
+     "room": "Room CS-305",
+     "building": "Computer Science Department"
+    },
+    {
+     "day": "Tue",
+     "start": "12:15",
+     "end": "13:15",
+     "type": "class",
+     "course": "CS791 Theory",
+     "room": "Room CS-303",
+     "building": "Computer Science Department"
+    },
+    {
+     "day": "Wed",
+     "start": "11:15",
+     "end": "12:15",
+     "type": "class",
+     "course": "CS496 Systems",
+     "room": "Room CS-106",
+     "building": "Computer Science Department"
+    },
+    {
+     "day": "Wed",
+     "start": "15:00",
+     "end": "16:00",
+     "type": "class",
+     "course": "CS496 Systems",
+     "room": "Room CS-106",
+     "building": "Computer Science Department"
+    },
+    {
+     "day": "Wed",
+     "start": "16:00",
+     "end": "17:00",
+     "type": "meeting",
+     "course": "Department meeting",
+     "room": "Board room",
+     "building": "Administration Building & Placement Department"
+    },
+    {
+     "day": "Thu",
+     "start": "09:00",
+     "end": "10:00",
+     "type": "class",
+     "course": "CS496 Systems",
+     "room": "Room CS-305",
+     "building": "Computer Science Department"
+    },
+    {
+     "day": "Thu",
+     "start": "12:15",
+     "end": "13:15",
+     "type": "class",
+     "course": "CS496 Systems",
+     "room": "Room CS-104",
+     "building": "Computer Science Department"
+    },
+    {
+     "day": "Fri",
+     "start": "12:15",
+     "end": "13:15",
+     "type": "class",
+     "course": "CS496 Systems",
+     "room": "Room CS-205",
+     "building": "Computer Science Department"
+    },
+    {
+     "day": "Fri",
+     "start": "14:00",
+     "end": "15:00",
+     "type": "class",
+     "course": "CS496 Systems",
+     "room": "Room CS-305",
+     "building": "Computer Science Department"
+    },
+    {
+     "day": "Fri",
+     "start": "15:00",
+     "end": "16:00",
+     "type": "class",
+     "course": "CS791 Theory",
+     "room": "Room CS-302",
+     "building": "Computer Science Department"
+    },
+    {
+     "day": "Sat",
+     "start": "10:00",
+     "end": "11:00",
+     "type": "class",
+     "course": "CS791 Theory",
+     "room": "Room CS-305",
+     "building": "Computer Science Department"
+    }
+   ]
+  },
+  {
+   "id": "cse02",
+   "name": "Prof. Arjun Menon",
+   "designation": "Assistant Professor",
+   "department": "Computer Science and Engineering",
+   "cabin": {
+    "building": "Computer Science Department",
+    "room": "Cabin 108, 1st floor"
+   },
+   "pin": "1234",
+   "timetable": [
+    {
+     "day": "Mon",
+     "start": "11:15",
+     "end": "12:15",
+     "type": "class",
+     "course": "CS641 Applications",
+     "room": "Room CS-303",
+     "building": "Computer Science Department"
+    },
+    {
+     "day": "Mon",
+     "start": "12:15",
+     "end": "13:15",
+     "type": "class",
+     "course": "CS641 Applications",
+     "room": "Room CS-204",
+     "building": "Computer Science Department"
+    },
+    {
+     "day": "Mon",
+     "start": "15:00",
+     "end": "16:00",
+     "type": "class",
+     "course": "CS682 Theory",
+     "room": "Room CS-203",
+     "building": "Computer Science Department"
+    },
+    {
+     "day": "Tue",
+     "start": "11:15",
+     "end": "12:15",
+     "type": "class",
+     "course": "CS641 Applications",
+     "room": "Room CS-202",
+     "building": "Computer Science Department"
+    },
+    {
+     "day": "Tue",
+     "start": "12:15",
+     "end": "13:15",
+     "type": "class",
+     "course": "CS641 Applications",
+     "room": "Room CS-304",
+     "building": "Computer Science Department"
+    },
+    {
+     "day": "Tue",
+     "start": "14:00",
+     "end": "17:00",
+     "type": "lab",
+     "course": "CS682 Lab",
+     "room": "Lab 4",
+     "building": "CS LAB 9 and 10"
+    },
+    {
+     "day": "Wed",
+     "start": "09:00",
+     "end": "10:00",
+     "type": "class",
+     "course": "CS641 Applications",
+     "room": "Room CS-204",
+     "building": "Computer Science Department"
+    },
+    {
+     "day": "Wed",
+     "start": "12:15",
+     "end": "13:15",
+     "type": "class",
+     "course": "CS682 Theory",
+     "room": "Room CS-206",
+     "building": "Computer Science Department"
+    },
+    {
+     "day": "Wed",
+     "start": "15:00",
+     "end": "16:00",
+     "type": "class",
+     "course": "CS641 Applications",
+     "room": "Room CS-202",
+     "building": "Computer Science Department"
+    },
+    {
+     "day": "Wed",
+     "start": "16:00",
+     "end": "17:00",
+     "type": "meeting",
+     "course": "Department meeting",
+     "room": "Board room",
+     "building": "Administration Building & Placement Department"
+    },
+    {
+     "day": "Thu",
+     "start": "09:00",
+     "end": "10:00",
+     "type": "class",
+     "course": "CS641 Applications",
+     "room": "Room CS-203",
+     "building": "Computer Science Department"
+    },
+    {
+     "day": "Thu",
+     "start": "12:15",
+     "end": "13:15",
+     "type": "class",
+     "course": "CS682 Theory",
+     "room": "Room CS-106",
+     "building": "Computer Science Department"
+    },
+    {
+     "day": "Fri",
+     "start": "09:00",
+     "end": "10:00",
+     "type": "class",
+     "course": "CS682 Theory",
+     "room": "Room CS-205",
+     "building": "Computer Science Department"
+    },
+    {
+     "day": "Fri",
+     "start": "12:15",
+     "end": "13:15",
+     "type": "class",
+     "course": "CS682 Theory",
+     "room": "Room CS-302",
+     "building": "Computer Science Department"
+    },
+    {
+     "day": "Fri",
+     "start": "14:00",
+     "end": "17:00",
+     "type": "lab",
+     "course": "CS682 Lab",
+     "room": "Lab 2",
+     "building": "CS LAB 9 and 10"
+    },
+    {
+     "day": "Sat",
+     "start": "09:00",
+     "end": "10:00",
+     "type": "class",
+     "course": "CS682 Theory",
+     "room": "Room CS-303",
+     "building": "Computer Science Department"
+    }
+   ]
+  },
+  {
+   "id": "ece01",
+   "name": "Dr. Meera Iyer",
+   "designation": "Professor and Head",
+   "department": "Electronics and Communication Engineering",
+   "cabin": {
+    "building": "Electronics and Communication",
+    "room": "HOD office, ground floor"
+   },
+   "pin": "1234",
+   "timetable": [
+    {
+     "day": "Mon",
+     "start": "10:00",
+     "end": "11:00",
+     "type": "class",
+     "course": "EC415 Fundamentals",
+     "room": "Room EC-206",
+     "building": "Electronics and Communication"
+    },
+    {
+     "day": "Mon",
+     "start": "11:15",
+     "end": "12:15",
+     "type": "class",
+     "course": "EC415 Fundamentals",
+     "room": "Room EC-105",
+     "building": "Electronics and Communication"
+    },
+    {
+     "day": "Mon",
+     "start": "12:15",
+     "end": "13:15",
+     "type": "class",
+     "course": "EC782 Systems",
+     "room": "Room EC-304",
+     "building": "Electronics and Communication"
+    },
+    {
+     "day": "Mon",
+     "start": "14:00",
+     "end": "17:00",
+     "type": "lab",
+     "course": "EC415 Lab",
+     "room": "Lab 4",
+     "building": "Electronics and Communication"
+    },
+    {
+     "day": "Tue",
+     "start": "10:00",
+     "end": "11:00",
+     "type": "class",
+     "course": "EC415 Fundamentals",
+     "room": "Room EC-104",
+     "building": "Electronics and Communication"
+    },
+    {
+     "day": "Tue",
+     "start": "12:15",
+     "end": "13:15",
+     "type": "class",
+     "course": "EC415 Fundamentals",
+     "room": "Room EC-103",
+     "building": "Electronics and Communication"
+    },
+    {
+     "day": "Wed",
+     "start": "09:00",
+     "end": "10:00",
+     "type": "class",
+     "course": "EC782 Systems",
+     "room": "Room EC-303",
+     "building": "Electronics and Communication"
+    },
+    {
+     "day": "Wed",
+     "start": "12:15",
+     "end": "13:15",
+     "type": "class",
+     "course": "EC782 Systems",
+     "room": "Room EC-201",
+     "building": "Electronics and Communication"
+    },
+    {
+     "day": "Wed",
+     "start": "15:00",
+     "end": "16:00",
+     "type": "class",
+     "course": "EC782 Systems",
+     "room": "Room EC-205",
+     "building": "Electronics and Communication"
+    },
+    {
+     "day": "Wed",
+     "start": "16:00",
+     "end": "17:00",
+     "type": "meeting",
+     "course": "Department meeting",
+     "room": "Board room",
+     "building": "Administration Building & Placement Department"
+    },
+    {
+     "day": "Thu",
+     "start": "10:00",
+     "end": "11:00",
+     "type": "class",
+     "course": "EC782 Systems",
+     "room": "Room EC-303",
+     "building": "Electronics and Communication"
+    },
+    {
+     "day": "Thu",
+     "start": "14:00",
+     "end": "15:00",
+     "type": "class",
+     "course": "EC782 Systems",
+     "room": "Room EC-302",
+     "building": "Electronics and Communication"
+    },
+    {
+     "day": "Thu",
+     "start": "15:00",
+     "end": "16:00",
+     "type": "class",
+     "course": "EC415 Fundamentals",
+     "room": "Room EC-304",
+     "building": "Electronics and Communication"
+    },
+    {
+     "day": "Fri",
+     "start": "09:00",
+     "end": "10:00",
+     "type": "class",
+     "course": "EC415 Fundamentals",
+     "room": "Room EC-206",
+     "building": "Electronics and Communication"
+    },
+    {
+     "day": "Fri",
+     "start": "10:00",
+     "end": "11:00",
+     "type": "class",
+     "course": "EC415 Fundamentals",
+     "room": "Room EC-206",
+     "building": "Electronics and Communication"
+    },
+    {
+     "day": "Fri",
+     "start": "14:00",
+     "end": "17:00",
+     "type": "lab",
+     "course": "EC415 Lab",
+     "room": "Lab 1",
+     "building": "Electronics and Communication"
+    },
+    {
+     "day": "Sat",
+     "start": "10:00",
+     "end": "11:00",
+     "type": "class",
+     "course": "EC415 Fundamentals",
+     "room": "Room EC-302",
+     "building": "Electronics and Communication"
+    }
+   ]
+  },
+  {
+   "id": "me01",
+   "name": "Dr. Rohan Kulkarni",
+   "designation": "Associate Professor",
+   "department": "Mechanical Engineering",
+   "cabin": {
+    "building": "Mechanical Engineering",
+    "room": "Cabin 12, ground floor"
+   },
+   "pin": "1234",
+   "timetable": [
+    {
+     "day": "Mon",
+     "start": "10:00",
+     "end": "11:00",
+     "type": "class",
+     "course": "ME626 Analysis",
+     "room": "Room ME-204",
+     "building": "Mechanical Engineering"
+    },
+    {
+     "day": "Mon",
+     "start": "12:15",
+     "end": "13:15",
+     "type": "class",
+     "course": "ME626 Analysis",
+     "room": "Room ME-202",
+     "building": "Mechanical Engineering"
+    },
+    {
+     "day": "Mon",
+     "start": "14:00",
+     "end": "17:00",
+     "type": "lab",
+     "course": "ME578 Lab",
+     "room": "Lab 3",
+     "building": "Mechanical PG"
+    },
+    {
+     "day": "Tue",
+     "start": "09:00",
+     "end": "10:00",
+     "type": "class",
+     "course": "ME578 Design",
+     "room": "Room ME-102",
+     "building": "Mechanical Engineering"
+    },
+    {
+     "day": "Tue",
+     "start": "11:15",
+     "end": "12:15",
+     "type": "class",
+     "course": "ME578 Design",
+     "room": "Room ME-104",
+     "building": "Mechanical Engineering"
+    },
+    {
+     "day": "Tue",
+     "start": "14:00",
+     "end": "15:00",
+     "type": "class",
+     "course": "ME626 Analysis",
+     "room": "Room ME-205",
+     "building": "Mechanical Engineering"
+    },
+    {
+     "day": "Wed",
+     "start": "09:00",
+     "end": "10:00",
+     "type": "class",
+     "course": "ME626 Analysis",
+     "room": "Room ME-306",
+     "building": "Mechanical Engineering"
+    },
+    {
+     "day": "Wed",
+     "start": "10:00",
+     "end": "11:00",
+     "type": "class",
+     "course": "ME578 Design",
+     "room": "Room ME-105",
+     "building": "Mechanical Engineering"
+    },
+    {
+     "day": "Wed",
+     "start": "12:15",
+     "end": "13:15",
+     "type": "class",
+     "course": "ME626 Analysis",
+     "room": "Room ME-305",
+     "building": "Mechanical Engineering"
+    },
+    {
+     "day": "Wed",
+     "start": "14:00",
+     "end": "17:00",
+     "type": "lab",
+     "course": "ME578 Lab",
+     "room": "Lab 2",
+     "building": "Mechanical PG"
+    },
+    {
+     "day": "Thu",
+     "start": "09:00",
+     "end": "10:00",
+     "type": "class",
+     "course": "ME578 Design",
+     "room": "Room ME-201",
+     "building": "Mechanical Engineering"
+    },
+    {
+     "day": "Thu",
+     "start": "11:15",
+     "end": "12:15",
+     "type": "class",
+     "course": "ME626 Analysis",
+     "room": "Room ME-101",
+     "building": "Mechanical Engineering"
+    },
+    {
+     "day": "Thu",
+     "start": "12:15",
+     "end": "13:15",
+     "type": "class",
+     "course": "ME578 Design",
+     "room": "Room ME-206",
+     "building": "Mechanical Engineering"
+    },
+    {
+     "day": "Thu",
+     "start": "14:00",
+     "end": "17:00",
+     "type": "lab",
+     "course": "ME578 Lab",
+     "room": "Lab 2",
+     "building": "Mechanical PG"
+    },
+    {
+     "day": "Fri",
+     "start": "11:15",
+     "end": "12:15",
+     "type": "class",
+     "course": "ME578 Design",
+     "room": "Room ME-203",
+     "building": "Mechanical Engineering"
+    },
+    {
+     "day": "Fri",
+     "start": "14:00",
+     "end": "15:00",
+     "type": "class",
+     "course": "ME578 Design",
+     "room": "Room ME-203",
+     "building": "Mechanical Engineering"
+    },
+    {
+     "day": "Fri",
+     "start": "15:00",
+     "end": "16:00",
+     "type": "class",
+     "course": "ME578 Design",
+     "room": "Room ME-104",
+     "building": "Mechanical Engineering"
+    },
+    {
+     "day": "Fri",
+     "start": "16:00",
+     "end": "17:00",
+     "type": "busy",
+     "course": "Library hour (research)",
+     "room": "Reading hall",
+     "building": "New Library"
+    },
+    {
+     "day": "Sat",
+     "start": "11:15",
+     "end": "12:15",
+     "type": "class",
+     "course": "ME626 Analysis",
+     "room": "Room ME-101",
+     "building": "Mechanical Engineering"
+    }
+   ]
+  },
+  {
+   "id": "cv01",
+   "name": "Prof. Sneha Hegde",
+   "designation": "Assistant Professor",
+   "department": "Civil Engineering",
+   "cabin": {
+    "building": "Civil Department",
+    "room": "Cabin 2.05, 2nd floor"
+   },
+   "pin": "1234",
+   "timetable": [
+    {
+     "day": "Mon",
+     "start": "14:00",
+     "end": "15:00",
+     "type": "class",
+     "course": "CV328 Theory",
+     "room": "Room CV-203",
+     "building": "Civil Department"
+    },
+    {
+     "day": "Mon",
+     "start": "15:00",
+     "end": "16:00",
+     "type": "class",
+     "course": "CV328 Theory",
+     "room": "Room CV-304",
+     "building": "Civil Department"
+    },
+    {
+     "day": "Tue",
+     "start": "09:00",
+     "end": "10:00",
+     "type": "class",
+     "course": "CV765 Systems",
+     "room": "Room CV-203",
+     "building": "Civil Department"
+    },
+    {
+     "day": "Tue",
+     "start": "11:15",
+     "end": "12:15",
+     "type": "class",
+     "course": "CV765 Systems",
+     "room": "Room CV-106",
+     "building": "Civil Department"
+    },
+    {
+     "day": "Wed",
+     "start": "09:00",
+     "end": "10:00",
+     "type": "class",
+     "course": "CV765 Systems",
+     "room": "Room CV-301",
+     "building": "Civil Department"
+    },
+    {
+     "day": "Wed",
+     "start": "11:15",
+     "end": "12:15",
+     "type": "class",
+     "course": "CV765 Systems",
+     "room": "Room CV-203",
+     "building": "Civil Department"
+    },
+    {
+     "day": "Wed",
+     "start": "14:00",
+     "end": "15:00",
+     "type": "class",
+     "course": "CV328 Theory",
+     "room": "Room CV-303",
+     "building": "Civil Department"
+    },
+    {
+     "day": "Wed",
+     "start": "16:00",
+     "end": "17:00",
+     "type": "meeting",
+     "course": "Department meeting",
+     "room": "Board room",
+     "building": "Administration Building & Placement Department"
+    },
+    {
+     "day": "Thu",
+     "start": "09:00",
+     "end": "10:00",
+     "type": "class",
+     "course": "CV328 Theory",
+     "room": "Room CV-301",
+     "building": "Civil Department"
+    },
+    {
+     "day": "Thu",
+     "start": "15:00",
+     "end": "16:00",
+     "type": "class",
+     "course": "CV328 Theory",
+     "room": "Room CV-102",
+     "building": "Civil Department"
+    },
+    {
+     "day": "Fri",
+     "start": "09:00",
+     "end": "10:00",
+     "type": "class",
+     "course": "CV765 Systems",
+     "room": "Room CV-302",
+     "building": "Civil Department"
+    },
+    {
+     "day": "Fri",
+     "start": "11:15",
+     "end": "12:15",
+     "type": "class",
+     "course": "CV765 Systems",
+     "room": "Room CV-204",
+     "building": "Civil Department"
+    },
+    {
+     "day": "Fri",
+     "start": "15:00",
+     "end": "16:00",
+     "type": "class",
+     "course": "CV765 Systems",
+     "room": "Room CV-104",
+     "building": "Civil Department"
+    },
+    {
+     "day": "Fri",
+     "start": "16:00",
+     "end": "17:00",
+     "type": "busy",
+     "course": "Library hour (research)",
+     "room": "Reading hall",
+     "building": "New Library"
+    },
+    {
+     "day": "Sat",
+     "start": "10:00",
+     "end": "11:00",
+     "type": "class",
+     "course": "CV328 Theory",
+     "room": "Room CV-105",
+     "building": "Civil Department"
+    }
+   ]
+  },
+  {
+   "id": "eee01",
+   "name": "Dr. Vikram Shetty",
+   "designation": "Associate Professor",
+   "department": "Electrical and Electronics Engineering",
+   "cabin": {
+    "building": "Electrical and Electronics Department",
+    "room": "Cabin 301, 3rd floor"
+   },
+   "pin": "1234",
+   "timetable": [
+    {
+     "day": "Mon",
+     "start": "10:00",
+     "end": "11:00",
+     "type": "class",
+     "course": "EE440 Applications",
+     "room": "Room EE-202",
+     "building": "Electrical and Electronics Department"
+    },
+    {
+     "day": "Mon",
+     "start": "12:15",
+     "end": "13:15",
+     "type": "class",
+     "course": "EE774 Fundamentals",
+     "room": "Room EE-105",
+     "building": "Electrical and Electronics Department"
+    },
+    {
+     "day": "Mon",
+     "start": "14:00",
+     "end": "17:00",
+     "type": "lab",
+     "course": "EE774 Lab",
+     "room": "Lab 1",
+     "building": "Electrical and Electronics Department"
+    },
+    {
+     "day": "Tue",
+     "start": "11:15",
+     "end": "12:15",
+     "type": "class",
+     "course": "EE440 Applications",
+     "room": "Room EE-106",
+     "building": "Electrical and Electronics Department"
+    },
+    {
+     "day": "Tue",
+     "start": "14:00",
+     "end": "15:00",
+     "type": "class",
+     "course": "EE774 Fundamentals",
+     "room": "Room EE-302",
+     "building": "Electrical and Electronics Department"
+    },
+    {
+     "day": "Tue",
+     "start": "15:00",
+     "end": "16:00",
+     "type": "class",
+     "course": "EE440 Applications",
+     "room": "Room EE-102",
+     "building": "Electrical and Electronics Department"
+    },
+    {
+     "day": "Wed",
+     "start": "10:00",
+     "end": "11:00",
+     "type": "class",
+     "course": "EE774 Fundamentals",
+     "room": "Room EE-303",
+     "building": "Electrical and Electronics Department"
+    },
+    {
+     "day": "Wed",
+     "start": "11:15",
+     "end": "12:15",
+     "type": "class",
+     "course": "EE440 Applications",
+     "room": "Room EE-103",
+     "building": "Electrical and Electronics Department"
+    },
+    {
+     "day": "Wed",
+     "start": "12:15",
+     "end": "13:15",
+     "type": "class",
+     "course": "EE440 Applications",
+     "room": "Room EE-206",
+     "building": "Electrical and Electronics Department"
+    },
+    {
+     "day": "Wed",
+     "start": "16:00",
+     "end": "17:00",
+     "type": "meeting",
+     "course": "Department meeting",
+     "room": "Board room",
+     "building": "Administration Building & Placement Department"
+    },
+    {
+     "day": "Thu",
+     "start": "12:15",
+     "end": "13:15",
+     "type": "class",
+     "course": "EE440 Applications",
+     "room": "Room EE-102",
+     "building": "Electrical and Electronics Department"
+    },
+    {
+     "day": "Thu",
+     "start": "14:00",
+     "end": "15:00",
+     "type": "class",
+     "course": "EE440 Applications",
+     "room": "Room EE-104",
+     "building": "Electrical and Electronics Department"
+    },
+    {
+     "day": "Fri",
+     "start": "12:15",
+     "end": "13:15",
+     "type": "class",
+     "course": "EE774 Fundamentals",
+     "room": "Room EE-302",
+     "building": "Electrical and Electronics Department"
+    },
+    {
+     "day": "Fri",
+     "start": "14:00",
+     "end": "15:00",
+     "type": "class",
+     "course": "EE774 Fundamentals",
+     "room": "Room EE-203",
+     "building": "Electrical and Electronics Department"
+    },
+    {
+     "day": "Fri",
+     "start": "16:00",
+     "end": "17:00",
+     "type": "busy",
+     "course": "Library hour (research)",
+     "room": "Reading hall",
+     "building": "New Library"
+    },
+    {
+     "day": "Sat",
+     "start": "11:15",
+     "end": "12:15",
+     "type": "class",
+     "course": "EE774 Fundamentals",
+     "room": "Room EE-306",
+     "building": "Electrical and Electronics Department"
+    }
+   ]
+  },
+  {
+   "id": "bt01",
+   "name": "Dr. Lakshmi Prasad",
+   "designation": "Professor",
+   "department": "Biotechnology",
+   "cabin": {
+    "building": "Biotechnology",
+    "room": "Cabin 1.10, 1st floor"
+   },
+   "pin": "1234",
+   "timetable": [
+    {
+     "day": "Mon",
+     "start": "09:00",
+     "end": "10:00",
+     "type": "class",
+     "course": "BT459 Theory",
+     "room": "Room BT-106",
+     "building": "Biotechnology"
+    },
+    {
+     "day": "Mon",
+     "start": "10:00",
+     "end": "11:00",
+     "type": "class",
+     "course": "BT376 Applications",
+     "room": "Room BT-205",
+     "building": "Biotechnology"
+    },
+    {
+     "day": "Mon",
+     "start": "14:00",
+     "end": "15:00",
+     "type": "class",
+     "course": "BT376 Applications",
+     "room": "Room BT-201",
+     "building": "Biotechnology"
+    },
+    {
+     "day": "Tue",
+     "start": "10:00",
+     "end": "11:00",
+     "type": "class",
+     "course": "BT376 Applications",
+     "room": "Room BT-303",
+     "building": "Biotechnology"
+    },
+    {
+     "day": "Tue",
+     "start": "11:15",
+     "end": "12:15",
+     "type": "class",
+     "course": "BT376 Applications",
+     "room": "Room BT-104",
+     "building": "Biotechnology"
+    },
+    {
+     "day": "Tue",
+     "start": "15:00",
+     "end": "16:00",
+     "type": "class",
+     "course": "BT459 Theory",
+     "room": "Room BT-306",
+     "building": "Biotechnology"
+    },
+    {
+     "day": "Wed",
+     "start": "12:15",
+     "end": "13:15",
+     "type": "class",
+     "course": "BT376 Applications",
+     "room": "Room BT-205",
+     "building": "Biotechnology"
+    },
+    {
+     "day": "Wed",
+     "start": "15:00",
+     "end": "16:00",
+     "type": "class",
+     "course": "BT459 Theory",
+     "room": "Room BT-305",
+     "building": "Biotechnology"
+    },
+    {
+     "day": "Wed",
+     "start": "16:00",
+     "end": "17:00",
+     "type": "meeting",
+     "course": "Department meeting",
+     "room": "Board room",
+     "building": "Administration Building & Placement Department"
+    },
+    {
+     "day": "Thu",
+     "start": "09:00",
+     "end": "10:00",
+     "type": "class",
+     "course": "BT459 Theory",
+     "room": "Room BT-105",
+     "building": "Biotechnology"
+    },
+    {
+     "day": "Thu",
+     "start": "10:00",
+     "end": "11:00",
+     "type": "class",
+     "course": "BT459 Theory",
+     "room": "Room BT-201",
+     "building": "Biotechnology"
+    },
+    {
+     "day": "Thu",
+     "start": "14:00",
+     "end": "17:00",
+     "type": "lab",
+     "course": "BT459 Lab",
+     "room": "Lab 3",
+     "building": "Inter Disciplinary Research Centre (IDRC)"
+    },
+    {
+     "day": "Fri",
+     "start": "10:00",
+     "end": "11:00",
+     "type": "class",
+     "course": "BT459 Theory",
+     "room": "Room BT-101",
+     "building": "Biotechnology"
+    },
+    {
+     "day": "Fri",
+     "start": "11:15",
+     "end": "12:15",
+     "type": "class",
+     "course": "BT376 Applications",
+     "room": "Room BT-201",
+     "building": "Biotechnology"
+    },
+    {
+     "day": "Fri",
+     "start": "14:00",
+     "end": "17:00",
+     "type": "lab",
+     "course": "BT459 Lab",
+     "room": "Lab 1",
+     "building": "Inter Disciplinary Research Centre (IDRC)"
+    },
+    {
+     "day": "Sat",
+     "start": "12:15",
+     "end": "13:15",
+     "type": "class",
+     "course": "BT376 Applications",
+     "room": "Room BT-303",
+     "building": "Biotechnology"
+    }
+   ]
+  },
+  {
+   "id": "ise01",
+   "name": "Prof. Nikhil Joshi",
+   "designation": "Assistant Professor",
+   "department": "Information Science and Engineering",
+   "cabin": {
+    "building": "Aerospace and Information Science",
+    "room": "Cabin 204, 2nd floor"
+   },
+   "pin": "1234",
+   "timetable": [
+    {
+     "day": "Mon",
+     "start": "09:00",
+     "end": "10:00",
+     "type": "class",
+     "course": "IS628 Systems",
+     "room": "Room IS-104",
+     "building": "Aerospace and Information Science"
+    },
+    {
+     "day": "Mon",
+     "start": "11:15",
+     "end": "12:15",
+     "type": "class",
+     "course": "IS745 Analysis",
+     "room": "Room IS-206",
+     "building": "Aerospace and Information Science"
+    },
+    {
+     "day": "Mon",
+     "start": "14:00",
+     "end": "15:00",
+     "type": "class",
+     "course": "IS628 Systems",
+     "room": "Room IS-103",
+     "building": "Aerospace and Information Science"
+    },
+    {
+     "day": "Tue",
+     "start": "11:15",
+     "end": "12:15",
+     "type": "class",
+     "course": "IS745 Analysis",
+     "room": "Room IS-203",
+     "building": "Aerospace and Information Science"
+    },
+    {
+     "day": "Tue",
+     "start": "15:00",
+     "end": "16:00",
+     "type": "class",
+     "course": "IS628 Systems",
+     "room": "Room IS-104",
+     "building": "Aerospace and Information Science"
+    },
+    {
+     "day": "Wed",
+     "start": "11:15",
+     "end": "12:15",
+     "type": "class",
+     "course": "IS745 Analysis",
+     "room": "Room IS-304",
+     "building": "Aerospace and Information Science"
+    },
+    {
+     "day": "Wed",
+     "start": "15:00",
+     "end": "16:00",
+     "type": "class",
+     "course": "IS628 Systems",
+     "room": "Room IS-104",
+     "building": "Aerospace and Information Science"
+    },
+    {
+     "day": "Wed",
+     "start": "16:00",
+     "end": "17:00",
+     "type": "meeting",
+     "course": "Department meeting",
+     "room": "Board room",
+     "building": "Administration Building & Placement Department"
+    },
+    {
+     "day": "Thu",
+     "start": "10:00",
+     "end": "11:00",
+     "type": "class",
+     "course": "IS745 Analysis",
+     "room": "Room IS-201",
+     "building": "Aerospace and Information Science"
+    },
+    {
+     "day": "Thu",
+     "start": "12:15",
+     "end": "13:15",
+     "type": "class",
+     "course": "IS745 Analysis",
+     "room": "Room IS-204",
+     "building": "Aerospace and Information Science"
+    },
+    {
+     "day": "Thu",
+     "start": "15:00",
+     "end": "16:00",
+     "type": "class",
+     "course": "IS745 Analysis",
+     "room": "Room IS-105",
+     "building": "Aerospace and Information Science"
+    },
+    {
+     "day": "Fri",
+     "start": "09:00",
+     "end": "10:00",
+     "type": "class",
+     "course": "IS745 Analysis",
+     "room": "Room IS-205",
+     "building": "Aerospace and Information Science"
+    },
+    {
+     "day": "Fri",
+     "start": "11:15",
+     "end": "12:15",
+     "type": "class",
+     "course": "IS745 Analysis",
+     "room": "Room IS-304",
+     "building": "Aerospace and Information Science"
+    },
+    {
+     "day": "Fri",
+     "start": "12:15",
+     "end": "13:15",
+     "type": "class",
+     "course": "IS745 Analysis",
+     "room": "Room IS-105",
+     "building": "Aerospace and Information Science"
+    },
+    {
+     "day": "Fri",
+     "start": "14:00",
+     "end": "17:00",
+     "type": "lab",
+     "course": "IS628 Lab",
+     "room": "Lab 3",
+     "building": "Central Computing Hub"
+    },
+    {
+     "day": "Sat",
+     "start": "12:15",
+     "end": "13:15",
+     "type": "class",
+     "course": "IS745 Analysis",
+     "room": "Room IS-106",
+     "building": "Aerospace and Information Science"
+    }
+   ]
+  },
+  {
+   "id": "ai01",
+   "name": "Dr. Priya Raghavan",
+   "designation": "Associate Professor",
+   "department": "Artificial Intelligence and Machine Learning",
+   "cabin": {
+    "building": "AIML BLOCK",
+    "room": "Cabin 3, 1st floor"
+   },
+   "pin": "1234",
+   "timetable": [
+    {
+     "day": "Mon",
+     "start": "09:00",
+     "end": "10:00",
+     "type": "class",
+     "course": "AI560 Applications",
+     "room": "Room AI-103",
+     "building": "AIML BLOCK"
+    },
+    {
+     "day": "Mon",
+     "start": "11:15",
+     "end": "12:15",
+     "type": "class",
+     "course": "AI560 Applications",
+     "room": "Room AI-204",
+     "building": "AIML BLOCK"
+    },
+    {
+     "day": "Tue",
+     "start": "10:00",
+     "end": "11:00",
+     "type": "class",
+     "course": "AI746 Analysis",
+     "room": "Room AI-303",
+     "building": "AIML BLOCK"
+    },
+    {
+     "day": "Tue",
+     "start": "11:15",
+     "end": "12:15",
+     "type": "class",
+     "course": "AI560 Applications",
+     "room": "Room AI-102",
+     "building": "AIML BLOCK"
+    },
+    {
+     "day": "Tue",
+     "start": "14:00",
+     "end": "17:00",
+     "type": "lab",
+     "course": "AI746 Lab",
+     "room": "Lab 4",
+     "building": "Central Computing Hub"
+    },
+    {
+     "day": "Wed",
+     "start": "09:00",
+     "end": "10:00",
+     "type": "class",
+     "course": "AI746 Analysis",
+     "room": "Room AI-102",
+     "building": "AIML BLOCK"
+    },
+    {
+     "day": "Wed",
+     "start": "11:15",
+     "end": "12:15",
+     "type": "class",
+     "course": "AI560 Applications",
+     "room": "Room AI-104",
+     "building": "AIML BLOCK"
+    },
+    {
+     "day": "Wed",
+     "start": "12:15",
+     "end": "13:15",
+     "type": "class",
+     "course": "AI746 Analysis",
+     "room": "Room AI-306",
+     "building": "AIML BLOCK"
+    },
+    {
+     "day": "Wed",
+     "start": "14:00",
+     "end": "17:00",
+     "type": "lab",
+     "course": "AI746 Lab",
+     "room": "Lab 2",
+     "building": "Central Computing Hub"
+    },
+    {
+     "day": "Thu",
+     "start": "09:00",
+     "end": "10:00",
+     "type": "class",
+     "course": "AI746 Analysis",
+     "room": "Room AI-103",
+     "building": "AIML BLOCK"
+    },
+    {
+     "day": "Thu",
+     "start": "11:15",
+     "end": "12:15",
+     "type": "class",
+     "course": "AI560 Applications",
+     "room": "Room AI-102",
+     "building": "AIML BLOCK"
+    },
+    {
+     "day": "Thu",
+     "start": "12:15",
+     "end": "13:15",
+     "type": "class",
+     "course": "AI746 Analysis",
+     "room": "Room AI-206",
+     "building": "AIML BLOCK"
+    },
+    {
+     "day": "Thu",
+     "start": "14:00",
+     "end": "17:00",
+     "type": "lab",
+     "course": "AI746 Lab",
+     "room": "Lab 3",
+     "building": "Central Computing Hub"
+    },
+    {
+     "day": "Fri",
+     "start": "10:00",
+     "end": "11:00",
+     "type": "class",
+     "course": "AI560 Applications",
+     "room": "Room AI-203",
+     "building": "AIML BLOCK"
+    },
+    {
+     "day": "Fri",
+     "start": "12:15",
+     "end": "13:15",
+     "type": "class",
+     "course": "AI746 Analysis",
+     "room": "Room AI-304",
+     "building": "AIML BLOCK"
+    },
+    {
+     "day": "Fri",
+     "start": "14:00",
+     "end": "17:00",
+     "type": "lab",
+     "course": "AI746 Lab",
+     "room": "Lab 2",
+     "building": "Central Computing Hub"
+    },
+    {
+     "day": "Sat",
+     "start": "09:00",
+     "end": "10:00",
+     "type": "class",
+     "course": "AI560 Applications",
+     "room": "Room AI-203",
+     "building": "AIML BLOCK"
+    }
+   ]
+  },
+  {
+   "id": "iem01",
+   "name": "Prof. Suresh Gowda",
+   "designation": "Assistant Professor",
+   "department": "Industrial Engineering and Management",
+   "cabin": {
+    "building": "Industrial Engineering and Management Department",
+    "room": "Cabin 7, ground floor"
+   },
+   "pin": "1234",
+   "timetable": [
+    {
+     "day": "Mon",
+     "start": "09:00",
+     "end": "10:00",
+     "type": "class",
+     "course": "IM653 Design",
+     "room": "Room IM-301",
+     "building": "Industrial Engineering and Management Department"
+    },
+    {
+     "day": "Mon",
+     "start": "10:00",
+     "end": "11:00",
+     "type": "class",
+     "course": "IM653 Design",
+     "room": "Room IM-203",
+     "building": "Industrial Engineering and Management Department"
+    },
+    {
+     "day": "Mon",
+     "start": "12:15",
+     "end": "13:15",
+     "type": "class",
+     "course": "IM653 Design",
+     "room": "Room IM-202",
+     "building": "Industrial Engineering and Management Department"
+    },
+    {
+     "day": "Mon",
+     "start": "14:00",
+     "end": "17:00",
+     "type": "lab",
+     "course": "IM558 Lab",
+     "room": "Lab 1",
+     "building": "Industrial Engineering and Management Department"
+    },
+    {
+     "day": "Tue",
+     "start": "10:00",
+     "end": "11:00",
+     "type": "class",
+     "course": "IM558 Analysis",
+     "room": "Room IM-302",
+     "building": "Industrial Engineering and Management Department"
+    },
+    {
+     "day": "Tue",
+     "start": "11:15",
+     "end": "12:15",
+     "type": "class",
+     "course": "IM558 Analysis",
+     "room": "Room IM-202",
+     "building": "Industrial Engineering and Management Department"
+    },
+    {
+     "day": "Tue",
+     "start": "12:15",
+     "end": "13:15",
+     "type": "class",
+     "course": "IM558 Analysis",
+     "room": "Room IM-205",
+     "building": "Industrial Engineering and Management Department"
+    },
+    {
+     "day": "Wed",
+     "start": "10:00",
+     "end": "11:00",
+     "type": "class",
+     "course": "IM558 Analysis",
+     "room": "Room IM-306",
+     "building": "Industrial Engineering and Management Department"
+    },
+    {
+     "day": "Wed",
+     "start": "11:15",
+     "end": "12:15",
+     "type": "class",
+     "course": "IM653 Design",
+     "room": "Room IM-206",
+     "building": "Industrial Engineering and Management Department"
+    },
+    {
+     "day": "Wed",
+     "start": "12:15",
+     "end": "13:15",
+     "type": "class",
+     "course": "IM653 Design",
+     "room": "Room IM-305",
+     "building": "Industrial Engineering and Management Department"
+    },
+    {
+     "day": "Wed",
+     "start": "14:00",
+     "end": "17:00",
+     "type": "lab",
+     "course": "IM558 Lab",
+     "room": "Lab 2",
+     "building": "Industrial Engineering and Management Department"
+    },
+    {
+     "day": "Thu",
+     "start": "10:00",
+     "end": "11:00",
+     "type": "class",
+     "course": "IM558 Analysis",
+     "room": "Room IM-106",
+     "building": "Industrial Engineering and Management Department"
+    },
+    {
+     "day": "Thu",
+     "start": "15:00",
+     "end": "16:00",
+     "type": "class",
+     "course": "IM558 Analysis",
+     "room": "Room IM-301",
+     "building": "Industrial Engineering and Management Department"
+    },
+    {
+     "day": "Fri",
+     "start": "10:00",
+     "end": "11:00",
+     "type": "class",
+     "course": "IM653 Design",
+     "room": "Room IM-306",
+     "building": "Industrial Engineering and Management Department"
+    },
+    {
+     "day": "Fri",
+     "start": "15:00",
+     "end": "16:00",
+     "type": "class",
+     "course": "IM653 Design",
+     "room": "Room IM-104",
+     "building": "Industrial Engineering and Management Department"
+    },
+    {
+     "day": "Sat",
+     "start": "10:00",
+     "end": "11:00",
+     "type": "class",
+     "course": "IM558 Analysis",
+     "room": "Room IM-301",
+     "building": "Industrial Engineering and Management Department"
+    }
+   ]
+  },
+  {
+   "id": "ete01",
+   "name": "Dr. Ananya Bhat",
+   "designation": "Associate Professor",
+   "department": "Electronics and Telecommunication Engineering",
+   "cabin": {
+    "building": "Telecommunication Department",
+    "room": "Cabin 112, 1st floor"
+   },
+   "pin": "1234",
+   "timetable": [
+    {
+     "day": "Mon",
+     "start": "09:00",
+     "end": "10:00",
+     "type": "class",
+     "course": "ET353 Design",
+     "room": "Room ET-103",
+     "building": "Telecommunication Department"
+    },
+    {
+     "day": "Mon",
+     "start": "12:15",
+     "end": "13:15",
+     "type": "class",
+     "course": "ET688 Fundamentals",
+     "room": "Room ET-305",
+     "building": "Telecommunication Department"
+    },
+    {
+     "day": "Mon",
+     "start": "14:00",
+     "end": "15:00",
+     "type": "class",
+     "course": "ET688 Fundamentals",
+     "room": "Room ET-201",
+     "building": "Telecommunication Department"
+    },
+    {
+     "day": "Tue",
+     "start": "10:00",
+     "end": "11:00",
+     "type": "class",
+     "course": "ET688 Fundamentals",
+     "room": "Room ET-105",
+     "building": "Telecommunication Department"
+    },
+    {
+     "day": "Tue",
+     "start": "11:15",
+     "end": "12:15",
+     "type": "class",
+     "course": "ET688 Fundamentals",
+     "room": "Room ET-104",
+     "building": "Telecommunication Department"
+    },
+    {
+     "day": "Tue",
+     "start": "14:00",
+     "end": "17:00",
+     "type": "lab",
+     "course": "ET688 Lab",
+     "room": "Lab 4",
+     "building": "Telecommunication Department"
+    },
+    {
+     "day": "Wed",
+     "start": "10:00",
+     "end": "11:00",
+     "type": "class",
+     "course": "ET688 Fundamentals",
+     "room": "Room ET-304",
+     "building": "Telecommunication Department"
+    },
+    {
+     "day": "Wed",
+     "start": "15:00",
+     "end": "16:00",
+     "type": "class",
+     "course": "ET688 Fundamentals",
+     "room": "Room ET-202",
+     "building": "Telecommunication Department"
+    },
+    {
+     "day": "Wed",
+     "start": "16:00",
+     "end": "17:00",
+     "type": "meeting",
+     "course": "Department meeting",
+     "room": "Board room",
+     "building": "Administration Building & Placement Department"
+    },
+    {
+     "day": "Thu",
+     "start": "12:15",
+     "end": "13:15",
+     "type": "class",
+     "course": "ET353 Design",
+     "room": "Room ET-302",
+     "building": "Telecommunication Department"
+    },
+    {
+     "day": "Thu",
+     "start": "14:00",
+     "end": "15:00",
+     "type": "class",
+     "course": "ET353 Design",
+     "room": "Room ET-306",
+     "building": "Telecommunication Department"
+    },
+    {
+     "day": "Thu",
+     "start": "15:00",
+     "end": "16:00",
+     "type": "class",
+     "course": "ET353 Design",
+     "room": "Room ET-305",
+     "building": "Telecommunication Department"
+    },
+    {
+     "day": "Fri",
+     "start": "10:00",
+     "end": "11:00",
+     "type": "class",
+     "course": "ET688 Fundamentals",
+     "room": "Room ET-101",
+     "building": "Telecommunication Department"
+    },
+    {
+     "day": "Fri",
+     "start": "11:15",
+     "end": "12:15",
+     "type": "class",
+     "course": "ET353 Design",
+     "room": "Room ET-306",
+     "building": "Telecommunication Department"
+    },
+    {
+     "day": "Fri",
+     "start": "14:00",
+     "end": "17:00",
+     "type": "lab",
+     "course": "ET688 Lab",
+     "room": "Lab 2",
+     "building": "Telecommunication Department"
+    },
+    {
+     "day": "Sat",
+     "start": "09:00",
+     "end": "10:00",
+     "type": "class",
+     "course": "ET688 Fundamentals",
+     "room": "Room ET-106",
+     "building": "Telecommunication Department"
+    }
+   ]
+  },
+  {
+   "id": "ph01",
+   "name": "Dr. Farhan Ali",
+   "designation": "Assistant Professor",
+   "department": "Physics",
+   "cabin": {
+    "building": "Chemical Engineering, Chemistry and Physics",
+    "room": "Physics staff room, 2nd floor"
+   },
+   "pin": "1234",
+   "timetable": [
+    {
+     "day": "Mon",
+     "start": "11:15",
+     "end": "12:15",
+     "type": "class",
+     "course": "PH566 Theory",
+     "room": "Room PH-202",
+     "building": "Chemical Engineering, Chemistry and Physics"
+    },
+    {
+     "day": "Mon",
+     "start": "12:15",
+     "end": "13:15",
+     "type": "class",
+     "course": "PH734 Analysis",
+     "room": "Room PH-105",
+     "building": "Chemical Engineering, Chemistry and Physics"
+    },
+    {
+     "day": "Tue",
+     "start": "12:15",
+     "end": "13:15",
+     "type": "class",
+     "course": "PH734 Analysis",
+     "room": "Room PH-306",
+     "building": "Chemical Engineering, Chemistry and Physics"
+    },
+    {
+     "day": "Tue",
+     "start": "15:00",
+     "end": "16:00",
+     "type": "class",
+     "course": "PH566 Theory",
+     "room": "Room PH-206",
+     "building": "Chemical Engineering, Chemistry and Physics"
+    },
+    {
+     "day": "Wed",
+     "start": "11:15",
+     "end": "12:15",
+     "type": "class",
+     "course": "PH734 Analysis",
+     "room": "Room PH-203",
+     "building": "Chemical Engineering, Chemistry and Physics"
+    },
+    {
+     "day": "Wed",
+     "start": "14:00",
+     "end": "15:00",
+     "type": "class",
+     "course": "PH734 Analysis",
+     "room": "Room PH-105",
+     "building": "Chemical Engineering, Chemistry and Physics"
+    },
+    {
+     "day": "Wed",
+     "start": "16:00",
+     "end": "17:00",
+     "type": "meeting",
+     "course": "Department meeting",
+     "room": "Board room",
+     "building": "Administration Building & Placement Department"
+    },
+    {
+     "day": "Thu",
+     "start": "11:15",
+     "end": "12:15",
+     "type": "class",
+     "course": "PH734 Analysis",
+     "room": "Room PH-206",
+     "building": "Chemical Engineering, Chemistry and Physics"
+    },
+    {
+     "day": "Thu",
+     "start": "12:15",
+     "end": "13:15",
+     "type": "class",
+     "course": "PH566 Theory",
+     "room": "Room PH-304",
+     "building": "Chemical Engineering, Chemistry and Physics"
+    },
+    {
+     "day": "Thu",
+     "start": "14:00",
+     "end": "17:00",
+     "type": "lab",
+     "course": "PH734 Lab",
+     "room": "Lab 1",
+     "building": "Chemical Engineering, Chemistry and Physics"
+    },
+    {
+     "day": "Fri",
+     "start": "09:00",
+     "end": "10:00",
+     "type": "class",
+     "course": "PH734 Analysis",
+     "room": "Room PH-201",
+     "building": "Chemical Engineering, Chemistry and Physics"
+    },
+    {
+     "day": "Fri",
+     "start": "10:00",
+     "end": "11:00",
+     "type": "class",
+     "course": "PH734 Analysis",
+     "room": "Room PH-303",
+     "building": "Chemical Engineering, Chemistry and Physics"
+    },
+    {
+     "day": "Sat",
+     "start": "09:00",
+     "end": "10:00",
+     "type": "class",
+     "course": "PH734 Analysis",
+     "room": "Room PH-301",
+     "building": "Chemical Engineering, Chemistry and Physics"
+    }
+   ]
+  }
+ ]
+}

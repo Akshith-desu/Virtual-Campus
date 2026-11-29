@@ -8,6 +8,8 @@
 //   Step 4  stereo VR: off-axis stereo cameras, anaglyph, Cardboard lens distortion
 //   Step 5  phone VR headset: head tracking from the phone's sensors, video streamed to the phone
 //   Step 6  guided Catmull-Rom fly-through tour, minimap viewport, help overlay
+//   Step 7  facade relief (parallax occlusion mapping), facade materials (texture arrays), depth views
+//   Step 8  Find a teacher: timetable + live status, map pins, walking route (Dijkstra), phone pages
 //
 // Controls (also in the in-app help, F1)
 //   C  orbit <-> walk camera        T  start/stop the guided tour     V  cycle VR / stereo mode
@@ -21,6 +23,7 @@
 //   --campus file.json  --mode walk|orbit  --time H  --cam yaw,pitch,dist  --target x,z  --stereo 0-2
 //   --tour S  --style 0|1  --surroundings 0-2  --minimap  --nominimap  --phonevr  --size W H
 //   --relief 0|1  --depthview 0-2  --shadowmap  --walkpos x,z,yaw,pitch
+//   --teacher ID  --day 0-6 (0 = Monday)  --route (to the selected teacher)  --staffserver
 //   --screenshot out.png  --ui (screenshot with the panel)
 
 #include <glad/glad.h>
@@ -43,6 +46,8 @@
 #include "Campus.h"
 #include "Stereo.h"
 #include "Tour.h"
+#include "Teachers.h"
+#include "Route.h"
 
 #include <algorithm>
 #include <cctype>
@@ -104,6 +109,16 @@ static glm::vec3 rotY(const glm::vec3& v, float deg) {     // same sense as incr
 // VR / stereo (steps 4-5) and tour, minimap, UI (step 6)
 static Stereo stereo;
 static Tour tour;
+// ---- Find a teacher (step 8)
+static staff::Directory teachersDir;
+static Router router;
+static int  selTeacher = -1;
+static bool liveClock = false;                   // follow the PC's real clock (else: the Time-of-day slider)
+static int  simDay = 0;                          // simulated weekday, 0 = Monday
+static bool showTeacherPins = true;
+static bool staffServer = false;                 // /find and /staff pages for phones
+static char teacherSearch[64] = "";
+static float teacherCardH = 0;
 static bool showMinimap = true, showUI = true, showHelp = false, showTourPath = false;
 static float mapX = 0, mapY = 0, mapSize = 220;   // minimap rectangle in window coordinates
 static float mapRadius = 500;                     // world metres from centre to edge
@@ -254,7 +269,48 @@ static void startPhoneVR() {
     }
     flash("Phone VR: open " + phone.url() + " on your phone (same Wi-Fi)");
 }
-static void stopPhoneVR() { phone.stop(); phoneHeadset = false; camera.headOverride = false; }
+static void stopPhoneVR() {
+    phoneHeadset = false; camera.headOverride = false;
+    if (!staffServer) phone.stop();                 // the same server also serves the staff pages
+}
+static void startStaffServer() {
+    if (!phone.start(8080)) { flash("Could not start the web server (" + phone.error + ")"); return; }
+    staffServer = true;
+    teachersDir.updateSnapshot();
+    flash("Students: " + phone.url() + "/find    Teachers: " + phone.url() + "/staff");
+}
+static void stopStaffServer() { staffServer = false; if (!phoneHeadset) phone.stop(); }
+
+// ---- going to a building (used by the building card and the teacher card)
+static void flyToBuilding(int bi) {
+    const BuildingInfo& b = campus.buildings[bi];
+    stopTour();
+    camera.mode = Camera::ORBIT;
+    camera.target = glm::vec3((b.bmin.x + b.bmax.x) * 0.5f, 0, (b.bmin.y + b.bmax.y) * 0.5f);
+    camera.distance = glm::max(60.0f, glm::length(b.bmax - b.bmin) * 1.6f);
+}
+static void walkToBuilding(GLFWwindow* w, int bi) {
+    stopTour();
+    glm::vec2 face;
+    glm::vec2 p = Router::entrance(campus, bi, &face);       // in front of the entrance, facing the building
+    for (int k = 0; k < 12 && collides({p.x, camera.eyeHeight, p.y}); ++k) p -= face * 0.75f;   // step back from a tree
+    camera.walkPos = glm::vec3(p.x, camera.eyeHeight, p.y);
+    camera.walkYaw = glm::degrees(std::atan2(face.y, face.x)); camera.walkPitch = 5;
+    camera.mode = Camera::WALK;
+    setMouseCapture(w, false);
+}
+// Route from where you are (walk mode) or from the main gate (other modes) to a building.
+static void routeToBuilding(int bi) {
+    glm::vec2 from(camera.target.x, camera.target.z);
+    if (camera.mode == Camera::WALK) from = glm::vec2(camera.walkPos.x, camera.walkPos.z);
+    else if (campus.mainGateGroup >= 0) from = campus.gateGroups[campus.mainGateGroup].pos;
+    if (router.find(campus, from, bi))
+        flash("Route: " + std::to_string(int(std::lround(router.length))) + " m, about " +
+              std::to_string(std::max(1, int(std::ceil(router.length / 1.3f / 60.0f)))) + " min on foot" +
+              (camera.mode == Camera::WALK ? "" : " (from the main gate)"));
+    else flash("No route found");
+}
+static int clockMinute() { return glm::clamp(int(timeOfDay * 60.0f), 0, 24 * 60 - 1); }
 
 static void onKey(GLFWwindow* w, int key, int sc, int action, int mods) {
     // VR comfort: snap turn (turning in steps is much easier on the stomach than smooth turning)
@@ -360,6 +416,7 @@ int main(int argc, char** argv) {
     float tourSeconds = -1;
     bool targetOverride = false; float tx = 0, tz = 0;
     bool walkOverride = false; float wx = 0, wz = 0, wyaw = 0, wpitch = 0;
+    std::string teacherArg; int dayArg = -1; bool routeArg = false, staffServerArg = false;
     for (int i = 1; i < argc; ++i) {
         auto is = [&](const char* s) { return !std::strcmp(argv[i], s); };
         bool more = i + 1 < argc;
@@ -377,6 +434,10 @@ int main(int argc, char** argv) {
         else if (is("--relief") && more) facadeRelief = std::atoi(argv[++i]) != 0;
         else if (is("--depthview") && more) depthView = glm::clamp(std::atoi(argv[++i]), 0, 2);
         else if (is("--shadowmap")) showShadowMap = true;
+        else if (is("--teacher") && more) teacherArg = argv[++i];
+        else if (is("--day") && more) dayArg = glm::clamp(std::atoi(argv[++i]), 0, 6);
+        else if (is("--route")) routeArg = true;
+        else if (is("--staffserver")) staffServerArg = true;
         else if (is("--nominimap")) showMinimap = false;
         else if (is("--target") && more) { float x, z; if (std::sscanf(argv[++i], "%f,%f", &x, &z) == 2) { targetOverride = true; tx = x; tz = z; } }
         else if (is("--walkpos") && more) walkOverride = std::sscanf(argv[++i], "%f,%f,%f,%f", &wx, &wz, &wyaw, &wpitch) == 4;
@@ -464,6 +525,12 @@ int main(int argc, char** argv) {
     campus.style = colourStyle;
     campus.build();
     tour.build(campus);
+    router.build(campus);
+    teachersDir.load(assets + "campus/teachers.json", campus);
+    phone.extra = [](const std::string& path, const std::string& query, std::string& type, std::string& body, int& code) {
+        return teachersDir.http(path, query, type, body, code);
+    };
+    simDay = staff::weekday(staff::localTime(staff::epochNow()));
     mapRadius = glm::max(campus.extent.x, campus.extent.y) * 0.5f + 15.0f;
 
     // fit the cameras to the campus: north up, like the venue map
@@ -482,8 +549,20 @@ int main(int argc, char** argv) {
     camera.walkPos = glm::vec3(start.x, camera.eyeHeight, start.y);
     if (camOverride) { camera.orbitYaw = cy; camera.orbitPitch = cp; camera.distance = cd; }
     if (startPhoneVRAtLaunch) startPhoneVR();
+    if (staffServerArg) startStaffServer();
+    if (dayArg >= 0) simDay = dayArg;
     if (targetOverride) camera.target = glm::vec3(tx, 0, tz);
     if (walkOverride) { camera.walkPos = glm::vec3(wx, camera.eyeHeight, wz); camera.walkYaw = wyaw; camera.walkPitch = wpitch; }
+    if (!teacherArg.empty()) {
+        selTeacher = teachersDir.find(teacherArg);
+        if (selTeacher < 0) std::printf("No teacher with id '%s'\n", teacherArg.c_str());
+        else if (routeArg) {
+            staff::Now n = teachersDir.resolve(selTeacher, simDay, clockMinute(), staff::epochNow());
+            if (n.building >= 0) { routeToBuilding(n.building); selected = n.building; }
+            std::printf("%s: %s, %s (%s) | route %.0f m\n", teachersDir.teachers[selTeacher].name.c_str(),
+                        staff::kindLabel(n.kind), n.where.c_str(), n.until.c_str(), router.length);
+        }
+    }
 
     if (tourSeconds >= 0) {
         startTour();
@@ -592,6 +671,11 @@ int main(int argc, char** argv) {
             campus.drawTrees();
         }
         shader.set("uInstanced", 0);
+        if (router.active && withSky) {                    // route to a teacher: animated arrows
+            shader.set("uPattern", 7);
+            shader.set("uModel", glm::mat4(1.0f));
+            router.mesh.draw();
+        }
         if (showTourPath && withSky) {
             shader.set("uPattern", 6);
             tour.pathMesh.draw();
@@ -669,7 +753,24 @@ int main(int argc, char** argv) {
             stereo.tunnel = stereo.mode == Stereo::OFF ? 0.0f : vignetteNow;
         }
 
+        if (liveClock) {                                   // the real time drives the sun and the teachers
+            std::tm tm = staff::localTime(staff::epochNow());
+            timeOfDay = tm.tm_hour + tm.tm_min / 60.0f + tm.tm_sec / 3600.0f;
+            simDay = staff::weekday(tm);
+            animateTime = false;
+        }
         if (animateTime) timeOfDay = std::fmod(timeOfDay + dt * timeSpeed, 24.0f);
+        if (phone.isRunning()) {                           // the /where data, and messages from the staff page
+            static double lastSnap = -10;
+            if (now - lastSnap > 1.0) { teachersDir.updateSnapshot(); lastSnap = now; }
+            std::string ev;
+            while (teachersDir.popEvent(ev)) flash("Status update - " + ev);
+        }
+        if (router.active && camera.mode == Camera::WALK && !router.path.empty() &&
+            glm::distance(glm::vec2(camera.walkPos.x, camera.walkPos.z), router.path.back()) < 5.0f) {
+            flash("You have arrived at " + teachersDir.placeName(router.building));
+            router.clear();
+        }
         if (camera.mode == Camera::TOUR) tour.update(dt, camera.tourEye, camera.tourLook, tourCaption, tourCaptionAlpha);
 
         // ---------- picking: building under the mouse / crosshair
@@ -843,6 +944,63 @@ int main(int argc, char** argv) {
                 ImGui::Checkbox("Head bob", &camera.headBob);
             }
 
+            if (ImGui::CollapsingHeader("Find a teacher", ImGuiTreeNodeFlags_DefaultOpen)) {
+                if (teachersDir.teachers.empty()) ImGui::TextDisabled("No teacher data (assets/campus/teachers.json)");
+                else {
+                    int minute = clockMinute();
+                    ImGui::Checkbox("Live clock", &liveClock);
+                    ImGui::SameLine();
+                    if (!liveClock) {
+                        const char* days[7] = {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"};
+                        ImGui::SetNextItemWidth(70);
+                        ImGui::Combo("##day", &simDay, days, 7);
+                        ImGui::SameLine();
+                    }
+                    ImGui::Text("%s %s", staff::dayName(simDay), staff::fmtTime(minute).c_str());
+                    if (!liveClock) ImGui::TextDisabled("Simulated: set the hour in Time of day");
+                    ImGui::SetNextItemWidth(-1);
+                    ImGui::InputTextWithHint("##find", "Search name or department", teacherSearch, sizeof teacherSearch);
+                    std::string f = teacherSearch;
+                    for (char& ch : f) ch = (char)std::tolower((unsigned char)ch);
+                    long long epoch = staff::epochNow();
+                    ImGui::BeginChild("teachers", ImVec2(0, 160), true);
+                    for (size_t i = 0; i < teachersDir.teachers.size(); ++i) {
+                        const staff::Teacher& t = teachersDir.teachers[i];
+                        std::string hay = t.name + " " + t.department;
+                        for (char& ch : hay) ch = (char)std::tolower((unsigned char)ch);
+                        if (!f.empty() && hay.find(f) == std::string::npos) continue;
+                        staff::Now n = teachersDir.resolve((int)i, simDay, minute, epoch);
+                        glm::vec3 kc = staff::kindColour(n.kind);
+                        ImVec2 cp = ImGui::GetCursorScreenPos();
+                        float lh = ImGui::GetTextLineHeight();
+                        ImGui::GetWindowDrawList()->AddCircleFilled(ImVec2(cp.x + 5, cp.y + lh * 0.5f + 1), 4.5f,
+                                                                    ImGui::ColorConvertFloat4ToU32(ImVec4(kc.r, kc.g, kc.b, 1)));
+                        ImGui::Dummy(ImVec2(12, lh)); ImGui::SameLine();
+                        std::string label = t.name + "##" + t.id;
+                        if (ImGui::Selectable(label.c_str(), selTeacher == (int)i)) {
+                            selTeacher = selTeacher == (int)i ? -1 : (int)i;
+                            if (selTeacher >= 0 && n.building >= 0) selected = n.building;
+                        }
+                        ImGui::SameLine(190);
+                        ImGui::TextDisabled("%s%s", staff::kindLabel(n.kind), n.live ? " *" : "");
+                    }
+                    ImGui::EndChild();
+                    ImGui::Checkbox("Teachers on the map", &showTeacherPins);
+                    ImGui::SameLine();
+                    ImGui::TextDisabled("* = set by the teacher");
+                    if (!staffServer) {
+                        if (ImGui::Button("Start phone pages (find / staff status)")) startStaffServer();
+                    } else {
+                        ImGui::Text("Students:"); ImGui::SameLine();
+                        ImGui::TextColored(ImVec4(0.5f, 1.0f, 0.6f, 1.0f), "%s/find", phone.url().c_str());
+                        ImGui::Text("Teachers:"); ImGui::SameLine();
+                        ImGui::TextColored(ImVec4(0.5f, 1.0f, 0.6f, 1.0f), "%s/staff", phone.url().c_str());
+                        if (ImGui::SmallButton("Stop phone pages")) stopStaffServer();
+                    }
+                    if (!teachersDir.note.empty()) ImGui::TextWrapped("%s", teachersDir.note.c_str());
+                }
+            }
+
             if (ImGui::CollapsingHeader("Campus look", ImGuiTreeNodeFlags_DefaultOpen)) {
                 ImGui::Text("Colours:"); ImGui::SameLine();
                 bool restyle = ImGui::RadioButton("Natural", &colourStyle, 0); ImGui::SameLine();
@@ -935,10 +1093,69 @@ int main(int argc, char** argv) {
             ImGui::End();
         }
 
+        // ---------- selected teacher: card at the top right (the building card goes below it)
+        teacherCardH = 0;
+        if (selTeacher >= 0 && showUI) {
+            const staff::Teacher& t = teachersDir.teachers[selTeacher];
+            int minute = clockMinute();
+            staff::Now n = teachersDir.resolve(selTeacher, simDay, minute, staff::epochNow());
+            ImGui::SetNextWindowPos(ImVec2(ds.x - 12, 12), ImGuiCond_Always, ImVec2(1, 0));
+            ImGui::SetNextWindowSize(ImVec2(340, 0), ImGuiCond_Always);
+            bool open = true;
+            ImGui::Begin("Teacher", &open, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse);
+            ImGui::TextColored(ImVec4(1, 0.85f, 0.5f, 1), "%s", t.name.c_str());
+            ImGui::TextWrapped("%s, %s", t.designation.c_str(), t.department.c_str());
+            if (t.cabin >= 0) ImGui::TextDisabled("Cabin: %s, %s", t.cabinRoom.c_str(), teachersDir.placeName(t.cabin).c_str());
+            ImGui::Separator();
+            glm::vec3 kc = staff::kindColour(n.kind);
+            ImGui::TextColored(ImVec4(kc.r, kc.g, kc.b, 1), "%s%s%s", staff::kindLabel(n.kind), n.until.empty() ? "" : ", ", n.until.c_str());
+            ImGui::SameLine();
+            ImGui::TextDisabled(n.live ? "(set by the teacher)" : "(timetable)");
+            if (!n.where.empty()) ImGui::TextWrapped("%s", n.where.c_str());
+            if (!n.what.empty()) ImGui::TextWrapped("%s", n.what.c_str());
+            if (!n.next.empty()) ImGui::TextDisabled("%s", n.next.c_str());
+            ImGui::BeginDisabled(n.building < 0);
+            if (ImGui::Button("Fly there")) { flyToBuilding(n.building); selected = n.building; }
+            ImGui::SameLine();
+            if (ImGui::Button("Walk there")) { walkToBuilding(win, n.building); selected = n.building; }
+            ImGui::SameLine();
+            if (ImGui::Button("Show route")) { routeToBuilding(n.building); selected = n.building; }
+            ImGui::EndDisabled();
+            if (router.active) {
+                ImGui::Text("Route: %.0f m, ~%d min walk", router.length, std::max(1, int(std::ceil(router.length / 1.3f / 60.0f))));
+                ImGui::SameLine();
+                if (ImGui::SmallButton("Clear route")) router.clear();
+            }
+            if (n.live && ImGui::SmallButton("Clear the teacher's status")) teachersDir.clearLive(selTeacher);
+            char head[48];
+            std::snprintf(head, sizeof head, "Timetable for %s", staff::dayName(simDay));
+            if (ImGui::CollapsingHeader(head, ImGuiTreeNodeFlags_DefaultOpen)) {
+                bool any = false;
+                if (ImGui::BeginTable("tt", 3, ImGuiTableFlags_SizingFixedFit)) {
+                    for (size_t k = 0; k < t.slots.size(); ++k) {
+                        const staff::Slot& sl = t.slots[k];
+                        if (sl.day != simDay) continue;
+                        any = true;
+                        bool cur = (int)k == n.slot;
+                        ImVec4 c = cur ? ImVec4(1, 0.85f, 0.4f, 1) : ImVec4(0.85f, 0.85f, 0.85f, 1);
+                        ImGui::TableNextRow();
+                        ImGui::TableSetColumnIndex(0); ImGui::TextColored(c, "%s-%s", staff::fmtTime(sl.start).c_str(), staff::fmtTime(sl.end).c_str());
+                        ImGui::TableSetColumnIndex(1); ImGui::TextColored(c, "%s", sl.course.c_str());
+                        ImGui::TableSetColumnIndex(2); ImGui::TextColored(c, "%s", sl.room.c_str());
+                    }
+                    ImGui::EndTable();
+                }
+                if (!any) ImGui::TextDisabled("Nothing on the timetable");
+            }
+            teacherCardH = ImGui::GetWindowSize().y;
+            ImGui::End();
+            if (!open) { selTeacher = -1; router.clear(); }
+        }
+
         // ---------- selected building: a small card at the top right
         if (selected >= 0 && showUI) {
             const BuildingInfo& b = campus.buildings[selected];
-            ImGui::SetNextWindowPos(ImVec2(ds.x - 12, 12), ImGuiCond_Always, ImVec2(1, 0));
+            ImGui::SetNextWindowPos(ImVec2(ds.x - 12, 12 + (teacherCardH > 0 ? teacherCardH + 8 : 0)), ImGuiCond_Always, ImVec2(1, 0));
             ImGui::SetNextWindowSize(ImVec2(300, 0), ImGuiCond_Always);
             bool open = true;
             ImGui::Begin("Building", &open, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse);
@@ -946,32 +1163,24 @@ int main(int argc, char** argv) {
             ImGui::Text("Type: %s%s", b.type.c_str(), b.inCampus ? "" : "  (outside campus)");
             ImGui::Text("Height: %.1f m  (~%d floors)", b.height, glm::max(1, int(b.height / 3.5f)));
             ImGui::Text("Footprint: %.0f m2", b.area);
-            if (ImGui::Button("Fly here")) {
-                stopTour();
-                camera.mode = Camera::ORBIT;
-                camera.target = glm::vec3((b.bmin.x + b.bmax.x) * 0.5f, 0, (b.bmin.y + b.bmax.y) * 0.5f);
-                camera.distance = glm::max(60.0f, glm::length(b.bmax - b.bmin) * 1.6f);
-            }
+            ImGui::Text("Walls: %s%s", tex::facadeName(b.material), b.roofType == 1 ? ", metal sheet roof" : "");
+            if (ImGui::Button("Fly here")) flyToBuilding(selected);
             ImGui::SameLine();
-            if (ImGui::Button("Walk here")) {
-                stopTour();
-                glm::vec2 c = (b.bmin + b.bmax) * 0.5f;
-                // nearest free spot outside the building, searching outwards
-                for (float r = 4; r < 200; r += 2) {
-                    bool found = false;
-                    for (int k = 0; k < 16 && !found; ++k) {
-                        float ang = k * 0.3927f;
-                        glm::vec2 p = c + glm::vec2(std::cos(ang), std::sin(ang)) * (glm::length(b.bmax - b.bmin) * 0.5f + r);
-                        if (!collides({p.x, camera.eyeHeight, p.y})) {
-                            camera.walkPos = glm::vec3(p.x, camera.eyeHeight, p.y);
-                            glm::vec2 d = c - p;
-                            camera.walkYaw = glm::degrees(std::atan2(d.y, d.x)); camera.walkPitch = 5;
-                            found = true;
-                        }
-                    }
-                    if (found) break;
+            if (ImGui::Button("Walk here")) walkToBuilding(win, selected);
+            ImGui::SameLine();
+            if (ImGui::Button("Route here")) routeToBuilding(selected);
+            // who is in this building right now?
+            {
+                int minute = clockMinute();
+                long long epoch = staff::epochNow();
+                bool header = false;
+                for (size_t i = 0; i < teachersDir.teachers.size(); ++i) {
+                    staff::Now n = teachersDir.resolve((int)i, simDay, minute, epoch);
+                    if (n.building < 0 || teachersDir.placeName(n.building) != teachersDir.placeName(selected)) continue;
+                    if (!header) { ImGui::Separator(); ImGui::TextDisabled("Teachers here now:"); header = true; }
+                    std::string label = teachersDir.teachers[i].name + " - " + staff::kindLabel(n.kind) + "##here" + teachersDir.teachers[i].id;
+                    if (ImGui::Selectable(label.c_str(), selTeacher == (int)i)) selTeacher = (int)i;
                 }
-                camera.mode = Camera::WALK;
             }
             ImGui::End();
             if (!open) selected = -1;
@@ -988,7 +1197,8 @@ int main(int argc, char** argv) {
                 {"F12", "Save a screenshot"}, {"Esc", "Stop tour / release mouse / quit (press twice)"},
                 {"Orbit", "Right-drag rotate, scroll zoom, WASD pan"},
                 {"Walk", "Click to look around, WASD/arrows walk, Shift run, Tab free the mouse (e.g. to click the minimap)"},
-                {"Left-click", "Select a building"}};
+                {"Left-click", "Select a building"},
+                {"Find a teacher", "Panel: search, click a teacher, then Fly / Walk there or Show route"}};
             if (ImGui::BeginTable("keys", 2)) {
                 for (auto& l : lines) {
                     ImGui::TableNextRow();
@@ -1056,6 +1266,50 @@ int main(int argc, char** argv) {
                     bg->AddText(ImVec2(rc.x + 6, rc.y + 3), IM_COL32(255, 255, 255, 255), pn.text->c_str());
                 }
             }
+            // teachers on the map: a count badge per building, and a big pin for the selected teacher
+            if (!teachersDir.teachers.empty() && (showTeacherPins || selTeacher >= 0)) {
+                ImDrawList* bg = ImGui::GetBackgroundDrawList();
+                int minute = clockMinute();
+                long long epoch = staff::epochNow();
+                std::map<int, int> count;
+                staff::Now selNow;
+                for (size_t i = 0; i < teachersDir.teachers.size(); ++i) {
+                    staff::Now n = teachersDir.resolve((int)i, simDay, minute, epoch);
+                    if ((int)i == selTeacher) selNow = n;
+                    if (n.building >= 0) count[n.building]++;
+                }
+                auto top = [&](int bi, float up) {
+                    const BuildingInfo& b = campus.buildings[bi];
+                    return glm::vec3((b.bmin.x + b.bmax.x) * 0.5f, b.height + up, (b.bmin.y + b.bmax.y) * 0.5f);
+                };
+                if (showTeacherPins)
+                    for (auto& [bi, k] : count) {
+                        if (selTeacher >= 0 && bi == selNow.building) continue;
+                        ImVec2 sp;
+                        if (!worldToScreen(top(bi, 4.0f), sp)) continue;
+                        char txt[8]; std::snprintf(txt, sizeof txt, "%d", k);
+                        bg->AddCircleFilled(sp, 9, IM_COL32(120, 60, 200, 230));
+                        bg->AddCircle(sp, 9, IM_COL32(255, 255, 255, 220), 0, 1.5f);
+                        ImVec2 ts = ImGui::CalcTextSize(txt);
+                        bg->AddText(ImVec2(sp.x - ts.x * 0.5f, sp.y - ts.y * 0.5f), IM_COL32(255, 255, 255, 255), txt);
+                    }
+                if (selTeacher >= 0 && selNow.building >= 0) {
+                    ImVec2 head, foot;
+                    if (worldToScreen(top(selNow.building, 18.0f), head) && worldToScreen(top(selNow.building, 0.5f), foot)) {
+                        glm::vec3 kc = staff::kindColour(selNow.kind);
+                        ImU32 col = ImGui::ColorConvertFloat4ToU32(ImVec4(kc.r, kc.g, kc.b, 1));
+                        std::string text = teachersDir.teachers[selTeacher].name + " - " + staff::kindLabel(selNow.kind);
+                        ImVec2 ts = ImGui::CalcTextSize(text.c_str());
+                        fg->AddLine(foot, head, IM_COL32(255, 255, 255, 220), 2.0f);
+                        fg->AddCircleFilled(head, 8, col);
+                        fg->AddCircle(head, 8, IM_COL32(255, 255, 255, 255), 0, 2);
+                        ImVec2 r0(head.x - ts.x * 0.5f - 7, head.y - ts.y - 22), r1(head.x + ts.x * 0.5f + 7, head.y - 12);
+                        fg->AddRectFilled(r0, r1, IM_COL32(20, 20, 30, 225), 5);
+                        fg->AddRect(r0, r1, col, 5, 0, 1.5f);
+                        fg->AddText(ImVec2(r0.x + 7, r0.y + 5), IM_COL32(255, 255, 255, 255), text.c_str());
+                    }
+                }
+            }
             // minimap frame, camera marker and view direction
             if (showMinimap) {
                 fg->AddRect(ImVec2(mapX - 1, mapY - 1), ImVec2(mapX + mapSize + 1, mapY + mapSize + 1), IM_COL32(255, 255, 255, 200), 3, 0, 2);
@@ -1070,6 +1324,23 @@ int main(int argc, char** argv) {
                                           ImVec2(m.x - d.x * 5 - s.x * 6, m.y - d.y * 5 - s.y * 6), IM_COL32(255, 60, 40, 255));
                 }
                 fg->AddText(ImVec2(mapX + 6, mapY + 4), IM_COL32(255, 255, 255, 220), "N");
+                auto toMap = [&](glm::vec2 q) {
+                    return ImVec2(mapX + ((q.x - campus.center.x) / (2 * mapRadius) + 0.5f) * mapSize,
+                                  mapY + ((q.y - campus.center.y) / (2 * mapRadius) + 0.5f) * mapSize);
+                };
+                fg->PushClipRect(ImVec2(mapX, mapY), ImVec2(mapX + mapSize, mapY + mapSize), true);
+                for (size_t k = 0; router.active && k + 1 < router.path.size(); ++k)
+                    fg->AddLine(toMap(router.path[k]), toMap(router.path[k + 1]), IM_COL32(255, 150, 30, 255), 3.0f);
+                if (selTeacher >= 0) {
+                    staff::Now n = teachersDir.resolve(selTeacher, simDay, clockMinute(), staff::epochNow());
+                    if (n.building >= 0) {
+                        const BuildingInfo& b = campus.buildings[n.building];
+                        ImVec2 m = toMap((b.bmin + b.bmax) * 0.5f);
+                        fg->AddCircleFilled(m, 6, IM_COL32(120, 60, 200, 255));
+                        fg->AddCircle(m, 6, IM_COL32(255, 255, 255, 255), 0, 2);
+                    }
+                }
+                fg->PopClipRect();
             }
         }
         if (shadowPreview) {

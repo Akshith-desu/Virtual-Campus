@@ -1,3 +1,5 @@
 {
-  "cmake.sourceDirectory": "C:/projects/VirtualCampus/VirtualCampus"
+  "cmake.sourceDirectory": "${workspaceFolder}/VirtualCampus",
+  "cmake.buildDirectory": "${workspaceFolder}/VirtualCampus/build-local",
+  "cmake.generator": "MinGW Makefiles"
 }

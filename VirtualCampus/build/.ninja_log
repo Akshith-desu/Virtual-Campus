@@ -32,7 +32,5 @@
 5481	5629	8172942707450249	libimgui.a	ac727710ece389c4
 2994	6103	8172942682579770	_deps/glm-build/glm/CMakeFiles/glm.dir/detail/glm.cpp.obj	b2d646e5098337df
 6103	6262	8172942713675970	_deps/glm-build/glm/libglm.a	61dad586f911723c
-40	23449	8176616129208285	CMakeFiles/VirtualCampus.dir/src/main.cpp.obj	c74d08578e2d0128
-23450	26251	8176616363305252	VirtualCampus.exe	fd71341b69af572f
 94	6597	8176636210363987	CMakeFiles/VirtualCampus.dir/src/main.cpp.obj	c74d08578e2d0128
 6605	7529	8176636275487151	VirtualCampus.exe	fd71341b69af572f
